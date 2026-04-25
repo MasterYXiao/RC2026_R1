@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "default",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/builds/gcc/default",
+      "toolchainFile": "${sourceDir}/cmake/gcc-arm-none-eabi.cmake",
+      "cacheVariables": {},
+      "environment": {
+        "GCC_ARM_PATH": "D:/robot/software/STM32CubeCLT_1.19.0/GNU-tools-for-STM32/bin",
+        "GNU_TOOLS_FOR_STM32": "D:/robot/software/STM32CubeCLT_1.19.0/GNU-tools-for-STM32",
+        "CMAKE_MAKE_PROGRAM": "D:/robot/software/STM32CubeCLT_1.19.0/Ninja/bin/ninja.exe",
+        "PATH": "D:/robot/software/STM32CubeCLT_1.19.0/CMake/bin;D:/robot/software/STM32CubeCLT_1.19.0/Ninja/bin;D:/robot/software/STM32CubeCLT_1.19.0/GNU-tools-for-STM32/bin;D:/robot/software/jlink_864/JLink_V864;$penv{PATH}"
+      }
+    },
+    {
+      "name": "Debug",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/builds/gcc/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "Release",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/builds/gcc/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Debug",
+      "configurePreset": "Debug"
+    },
+    {
+      "name": "Release",
+      "configurePreset": "Release"
+    }
+  ]
+}

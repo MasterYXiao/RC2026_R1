@@ -1,0 +1,11 @@
+{
+  "mid": "0x05",
+  "name": "MCU_ONE",
+  "family": "f4",
+  "comm_type": "usart",
+  "pc_comm_type": "serial",
+  "baudrate": 115200,
+  "uart_instance": "USART1",
+  "serial_port": "/dev/serial/by-id/usb-NCUEmbedded_Virtual_ComPort_347D38553133-if00",
+  "debug_enabled": false
+}

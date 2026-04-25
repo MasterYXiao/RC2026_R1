@@ -1,0 +1,94 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.417593",
+    "description": "NVIC中断配置"
+  },
+  "priority_group": "NVIC_PRIORITYGROUP_4",
+  "interrupts": {
+    "BusFault_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    },
+    "CAN1_RX0_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "CAN1_RX1_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "CAN2_RX0_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "CAN2_RX1_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "DebugMonitor_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    },
+    "HardFault_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    },
+    "MemoryManagement_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    },
+    "NonMaskableInt_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    },
+    "OTG_FS_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "PendSV_IRQn": {
+      "enabled": true,
+      "preemption_priority": 15,
+      "sub_priority": 0
+    },
+    "SVCall_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    },
+    "SysTick_IRQn": {
+      "enabled": true,
+      "preemption_priority": 15,
+      "sub_priority": 0
+    },
+    "TIM4_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "USART1_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "USART6_IRQn": {
+      "enabled": true,
+      "preemption_priority": 5,
+      "sub_priority": 0
+    },
+    "UsageFault_IRQn": {
+      "enabled": true,
+      "preemption_priority": 0,
+      "sub_priority": 0
+    }
+  }
+}

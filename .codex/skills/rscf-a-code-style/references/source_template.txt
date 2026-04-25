@@ -1,0 +1,92 @@
+/*******************************************************************************
+
+                      Copyright (C), 2025-2026, NCU_Roboteam
+
+ *******************************************************************************
+  File Name    : template.c
+  Version      : V20250101.1
+  Author       : Author Name
+  Created Date : 2025-01-01
+  Description  : Brief description of source file purpose
+  Supplement   : Additional notes
+
+*******************************************************************************/
+
+/*============================== Include Files ===============================*/
+
+#include "template.h"
+
+/*========================== Global Variables ================================*/
+
+Template_Config_t g_templateConfig;
+
+/*=========================== Static Variables ===============================*/
+
+static bool s_isInitialized = false;
+static uint32_t s_processCount = 0;
+
+/*========================= Function Implementations =========================*/
+
+/**
+ * @brief   Initialize the template module
+ * @param   config: Pointer to configuration structure
+ * @retval  TEMPLATE_STATUS_OK on success, error code otherwise
+ * @note    Must be called before using other functions
+ */
+Template_Status_t Template_Init(Template_Config_t *config)
+{
+    /* Check parameters */
+    if (config == NULL) {
+        return TEMPLATE_STATUS_ERROR;
+    }
+    
+    /* Copy configuration */
+    g_templateConfig = *config;
+    
+    /* Initialize module */
+    s_isInitialized = true;
+    s_processCount = 0;
+    
+    return TEMPLATE_STATUS_OK;
+}
+
+/**
+ * @brief   Deinitialize the template module
+ * @param   None
+ * @retval  None
+ */
+void Template_DeInit(void)
+{
+    /* Reset module state */
+    s_isInitialized = false;
+    s_processCount = 0;
+}
+
+/**
+ * @brief   Process template data
+ * @param   data: Input data to process
+ * @param   len: Length of data in bytes
+ * @retval  TEMPLATE_STATUS_OK on success, error code otherwise
+ */
+Template_Status_t Template_Process(uint8_t *data, uint32_t len)
+{
+    /* Check initialization */
+    if (!s_isInitialized) {
+        return TEMPLATE_STATUS_ERROR;
+    }
+    
+    /* Check parameters */
+    if ((data == NULL) || (len == 0)) {
+        return TEMPLATE_STATUS_ERROR;
+    }
+    
+    /* Process data */
+    for (uint32_t i = 0; i < len; i++) {
+        /* Processing logic here */
+        data[i] = data[i];  /* Placeholder */
+    }
+    
+    s_processCount++;
+    
+    return TEMPLATE_STATUS_OK;
+}

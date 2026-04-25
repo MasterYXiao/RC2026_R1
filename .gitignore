@@ -1,0 +1,75 @@
+# Build output directories
+/build/
+/builds/
+/build_gcc/
+/build_ac6/
+/cmake-build-*/
+
+# CMake/Ninja generated files
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+*.ninja
+*.ninja_deps
+*.ninja_log
+**/CMakeFiles/
+
+# Compiled objects and firmware artifacts
+*.o
+*.obj
+*.d
+*.elf
+*.axf
+*.hex
+*.bin
+*.map
+*.out
+*.lst
+*.list
+
+# Runtime and debug logs
+/logs/build/*.log
+/logs/debug/*.log
+/logs/flash/*.log
+/logs/hw_error/*.log
+/logs/rtt/*.log
+
+# Local tool/runtime cache
+/.tools/
+/archive/backups/
+/archive/packages/
+
+# Optional vendor snapshot directories (copied from tool packages)
+/Drivers/CMSIS/
+/Drivers/STM32F4xx_HAL_Driver/
+
+# IDE/editor files
+.vscode/
+.idea/
+.settings/
+.cproject
+.project
+*.swp
+*.swo
+*.png
+
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.codex/bfd/
+archive/skills_migration/
+BFD-Kit/
+logs/
+log/
+
+mcu_comm/ros2_package/install/
+mcu_comm/ros2_package/build/
+.codex/bfd/ioc_json/
+
+install/
+
+mcu_comm/ros2_package/
+
+

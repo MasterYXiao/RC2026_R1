@@ -1,0 +1,7 @@
+uint8 VELOCITY_FRAME_WORLD=0
+uint8 VELOCITY_FRAME_BODY=1
+uint8 velocity_frame  # 设置速度参考系
+---
+uint8 service_id  # 服务标识回显
+uint8 service_result  # 服务执行结果
+uint8 service_ticket  # 服务票据回显

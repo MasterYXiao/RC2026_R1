@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Analyze"
+  short_description: "Analyze spec/plan/tasks consistency"
+  default_prompt: "Use $speckit-analyze to run read-only consistency checks."

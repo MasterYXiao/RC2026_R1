@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.416897",
+    "description": "STM32H7 RCC时钟树完整配置"
+  },
+  "system_clock": {
+    "source": "RCC_SYSCLKSOURCE_PLLCLK",
+    "frequency_hz": 168000000,
+    "frequency_mhz": 168.0
+  },
+  "oscillator": {
+    "hse_freq_hz": 12000000,
+    "hsi_freq_hz": 16000000,
+    "lse_freq_hz": 32768,
+    "lsi_freq_hz": 32000,
+    "sysclk_source": "RCC_SYSCLKSOURCE_PLLCLK"
+  },
+  "pll": {
+    "source": "Unknown"
+  },
+  "bus_clocks": {
+    "hclk_hz": 168000000,
+    "cortex_hz": 168000000,
+    "apb1_hz": 42000000,
+    "apb2_hz": 84000000,
+    "apb1_timer_hz": 84000000,
+    "apb2_timer_hz": 168000000,
+    "hclk_mhz": 168.0,
+    "apb1_mhz": 42.0,
+    "apb2_mhz": 84.0
+  },
+  "peripheral_clocks": {
+    "rtc_hz": 400000,
+    "mco2_hz": 168000000
+  }
+}

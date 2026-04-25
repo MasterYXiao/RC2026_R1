@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.416925",
+    "description": "USART/UART串口配置汇总"
+  },
+  "instances": {
+    "USART1": {
+      "name": "USART1",
+      "mode": "Asynchronous",
+      "pins": {
+        "PA9": "USART1_TX",
+        "PB7": "USART1_RX"
+      },
+      "dma": {},
+      "interrupt": true,
+      "parameters": {
+        "BaudRate": "115200",
+        "IPParameters": "VirtualMode,BaudRate"
+      }
+    },
+    "USART6": {
+      "name": "USART6",
+      "mode": "Asynchronous",
+      "pins": {
+        "PG14": "USART6_TX",
+        "PG9": "USART6_RX"
+      },
+      "dma": {},
+      "interrupt": true,
+      "parameters": {
+        "BaudRate": "115200",
+        "IPParameters": "VirtualMode,BaudRate"
+      }
+    }
+  }
+}

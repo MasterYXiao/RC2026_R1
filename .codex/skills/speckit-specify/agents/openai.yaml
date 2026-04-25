@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Specify"
+  short_description: "Create feature specs from requests"
+  default_prompt: "Use $speckit-specify to draft a feature spec from my request."

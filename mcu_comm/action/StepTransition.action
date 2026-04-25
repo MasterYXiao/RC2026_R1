@@ -1,0 +1,20 @@
+uint8 TARGET_UP_STEP=0
+uint8 TARGET_DOWN_STEP=1
+uint8 target  # 上下台阶目标
+---
+uint8 action_id
+uint8 action_state
+uint8 action_ticket
+uint8 action_result
+uint8 task_state  # 当前 action 阶段码，来源于 SYSTEM_STATUS.action_progress
+---
+uint8 TASK_STATE_IDLE=0
+uint8 TASK_STATE_UP_STEP=1
+uint8 TASK_STATE_DOWN_STEP=2
+uint8 TASK_STATE_UP_STEP_DONE=3
+uint8 TASK_STATE_DOWN_STEP_DONE=4
+uint8 action_id
+uint8 action_state
+uint8 action_ticket
+uint8 action_result
+uint8 task_state  # 当前 action 阶段码，来源于 SYSTEM_STATUS.action_progress

@@ -1,0 +1,10 @@
+{
+  "mid": "0x04",
+  "name": "MCU_ARM",
+  "family": "h7",
+  "comm_type": "usb",
+  "pc_comm_type": "serial",
+  "baudrate": 115200,
+  "serial_port": "/dev/NCU_STM_ARM",
+  "debug_enabled": false
+}

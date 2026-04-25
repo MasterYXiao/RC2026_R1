@@ -1,0 +1,16 @@
+/**:
+  ros__parameters:
+    device_mid: 5
+    transport_type: serial
+    fallback_transport_type: serial
+    port_name: /dev/serial/by-id/usb-NCUEmbedded_Virtual_ComPort_347D38553133-if00
+    baud_rate: 115200
+    auto_reconnect: true
+    reconnect_interval_ms: 2000
+    debug_enabled: false
+    status_publish_rate: 1.0
+    heartbeat_rate: 1.0
+    cmd_send_rate: 100.0
+    imu_frame_id: imu_link
+    odom_frame_id: odom
+    child_frame_id: base_link

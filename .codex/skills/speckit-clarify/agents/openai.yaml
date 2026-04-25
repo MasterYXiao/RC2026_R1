@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Clarify"
+  short_description: "Resolve spec ambiguities interactively"
+  default_prompt: "Use $speckit-clarify to ask and apply high-impact clarifications."

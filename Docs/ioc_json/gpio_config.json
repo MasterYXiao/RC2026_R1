@@ -1,0 +1,249 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.417553",
+    "description": "GPIO引脚配置"
+  },
+  "pins": {
+    "PA0-WKUP": {
+      "name": "PA0-WKUP",
+      "signal": "GPIO_Input",
+      "mode": "Unknown",
+      "label": "KEY",
+      "locked": true
+    },
+    "PA11": {
+      "name": "PA11",
+      "signal": "USB_OTG_FS_DM",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "PA12": {
+      "name": "PA12",
+      "signal": "USB_OTG_FS_DP",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "PA13": {
+      "name": "PA13",
+      "signal": "SYS_JTMS-SWDIO",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "PA14": {
+      "name": "PA14",
+      "signal": "SYS_JTCK-SWCLK",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "PA4": {
+      "name": "PA4",
+      "signal": "GPIO_Output",
+      "mode": "Unknown",
+      "label": "ACC_CS",
+      "locked": true
+    },
+    "PA7": {
+      "name": "PA7",
+      "signal": "SPI1_MOSI",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PA9": {
+      "name": "PA9",
+      "signal": "USART1_TX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PB0": {
+      "name": "PB0",
+      "signal": "GPIO_Output",
+      "mode": "Unknown",
+      "label": "GYRO_CS",
+      "locked": true
+    },
+    "PB3": {
+      "name": "PB3",
+      "signal": "SPI1_SCK",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PB4": {
+      "name": "PB4",
+      "signal": "SPI1_MISO",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PB5": {
+      "name": "PB5",
+      "signal": "CAN2_RX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PB6": {
+      "name": "PB6",
+      "signal": "CAN2_TX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PB7": {
+      "name": "PB7",
+      "signal": "USART1_RX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PC8": {
+      "name": "PC8",
+      "signal": "GPIO_Output",
+      "mode": "Unknown",
+      "label": "POWER_5V_EN",
+      "locked": true
+    },
+    "PD0": {
+      "name": "PD0",
+      "signal": "CAN1_RX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PD1": {
+      "name": "PD1",
+      "signal": "CAN1_TX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PD14": {
+      "name": "PD14",
+      "signal": "S_TIM4_CH3",
+      "mode": "Unknown",
+      "label": "BUZZER",
+      "locked": true
+    },
+    "PG14": {
+      "name": "PG14",
+      "signal": "USART6_TX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PG9": {
+      "name": "PG9",
+      "signal": "USART6_RX",
+      "mode": "Unknown",
+      "label": "",
+      "locked": true
+    },
+    "PH0-OSC_IN": {
+      "name": "PH0-OSC_IN",
+      "signal": "RCC_OSC_IN",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "PH1-OSC_OUT": {
+      "name": "PH1-OSC_OUT",
+      "signal": "RCC_OSC_OUT",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "PH10": {
+      "name": "PH10",
+      "signal": "GPIO_Output",
+      "mode": "Unknown",
+      "label": "LED_B",
+      "locked": true
+    },
+    "PH11": {
+      "name": "PH11",
+      "signal": "GPIO_Output",
+      "mode": "Unknown",
+      "label": "LED_G",
+      "locked": true
+    },
+    "PH12": {
+      "name": "PH12",
+      "signal": "GPIO_Output",
+      "mode": "Unknown",
+      "label": "LED_R",
+      "locked": true
+    },
+    "VP_FREERTOS_VS_CMSIS_V2": {
+      "name": "VP_FREERTOS_VS_CMSIS_V2",
+      "signal": "FREERTOS_VS_CMSIS_V2",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "VP_SYS_VS_Systick": {
+      "name": "VP_SYS_VS_Systick",
+      "signal": "SYS_VS_Systick",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "VP_TIM4_VS_ClockSourceINT": {
+      "name": "VP_TIM4_VS_ClockSourceINT",
+      "signal": "TIM4_VS_ClockSourceINT",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    },
+    "VP_USB_DEVICE_VS_USB_DEVICE_CDC_FS": {
+      "name": "VP_USB_DEVICE_VS_USB_DEVICE_CDC_FS",
+      "signal": "USB_DEVICE_VS_USB_DEVICE_CDC_FS",
+      "mode": "Unknown",
+      "label": "",
+      "locked": false
+    }
+  },
+  "groups": {
+    "output": [
+      "PA4",
+      "PB0",
+      "PC8",
+      "PH10",
+      "PH11",
+      "PH12"
+    ],
+    "input": [
+      "PA0-WKUP"
+    ],
+    "alternate": [
+      "PA11",
+      "PA12",
+      "PA13",
+      "PA14",
+      "PA7",
+      "PA9",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PD0",
+      "PD1",
+      "PD14",
+      "PG14",
+      "PG9",
+      "PH0-OSC_IN",
+      "PH1-OSC_OUT",
+      "VP_FREERTOS_VS_CMSIS_V2",
+      "VP_SYS_VS_Systick",
+      "VP_TIM4_VS_ClockSourceINT",
+      "VP_USB_DEVICE_VS_USB_DEVICE_CDC_FS"
+    ],
+    "analog": []
+  }
+}

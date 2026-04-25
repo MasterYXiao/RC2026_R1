@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.605242",
+    "description": "FreeRTOS详细配置"
+  },
+  "enabled": true,
+  "kernel": {
+    "version": "Unknown",
+    "tick_rate_hz": 1000,
+    "max_priorities": 56,
+    "heap_size": 20000,
+    "total_heap_size": 20000,
+    "use_preemption": true,
+    "use_time_slicing": true,
+    "use_tickless_idle": false,
+    "cpu_clock_hz": 0,
+    "max_task_name_len": 16
+  },
+  "tasks": [
+    {
+      "name": "defaultTask",
+      "priority": 24,
+      "stack_size": 3000,
+      "entry_function": "StartDefaultTask",
+      "weakness": "As weak",
+      "allocation_type": "Static",
+      "raw_definition": "defaultTask,24,3000,StartDefaultTask,As weak,NULL,Static,defaultTaskBuffer,defaultTaskControlBlock"
+    }
+  ],
+  "queues": [],
+  "timers": [],
+  "mutexes": [],
+  "semaphores": [],
+  "config": {
+    "configENABLE_FPU": "1",
+    "configTOTAL_HEAP_SIZE": "20000"
+  }
+}

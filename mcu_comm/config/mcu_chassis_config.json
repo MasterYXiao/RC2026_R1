@@ -1,0 +1,11 @@
+{
+  "mid": "0x03",
+  "name": "MCU_CHASSIS",
+  "family": "f4",
+  "comm_type": "usb",
+  "pc_comm_type": "tcp",
+  "baudrate": 115200,
+  "tcp_host": "192.168.1.10",
+  "tcp_port": 8899,
+  "debug_enabled": false
+}

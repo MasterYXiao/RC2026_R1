@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Workflow"
+  short_description: "Route Speckit workflows end-to-end"
+  default_prompt: "Use $speckit-workflow to choose the next Speckit step."

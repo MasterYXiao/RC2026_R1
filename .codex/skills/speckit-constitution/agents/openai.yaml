@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Constitution"
+  short_description: "Update project constitution and sync"
+  default_prompt: "Use $speckit-constitution to update the constitution and sync templates."

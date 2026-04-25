@@ -1,0 +1,9 @@
+uint8 HEADING_MODE_DISABLED=0
+uint8 HEADING_MODE_LOCK_ZERO=1
+uint8 HEADING_MODE_TARGET_HEADING=2
+uint8 HEADING_MODE_FOLLOW_TARGET=3
+uint8 heading_mode  # 设置车头控制模式
+---
+uint8 service_id  # 服务标识回显
+uint8 service_result  # 服务执行结果
+uint8 service_ticket  # 服务票据回显

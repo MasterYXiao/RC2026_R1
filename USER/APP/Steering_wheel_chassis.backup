@@ -1,0 +1,537 @@
+/*******************************************************************************
+
+                      版权所有 (C), 2025-2026, NCU_Roboteam
+
+ *******************************************************************************
+  文 件 名: Steering_wheel_chassis.c
+  版 本 号: V20251115.1
+  作者    : 肖景煊
+  生成日期: 2025年11月15日
+  功能描述: 舵轮底盘移动解算函数库
+  补    充: 无
+
+*******************************************************************************/
+
+/********************************包含头文件************************************/
+/*包含舵轮底盘头文件*/
+#include "Steering_wheel_chassis.h"
+#include <string.h>
+
+#if SELECTED_CHASSIS == CHASSIS_MODEL_STEERING
+
+/*******************************全局变量定义***********************************/
+/*四轮舵轮底盘结构体实例（含目标与当前转角等）*/
+Steering_Wheel_chassis_wheels_struct Steering_Wheel_chassis = {0};
+
+/********************************文件内变量************************************/
+/*度转弧度常量（PI/180）*/
+static const float DEG_TO_RAD_C = (PI / 180.0f);
+/*弧度转度常量（180/PI）*/
+static const float RAD_TO_DEG_C = (180.0f / PI);
+/*零速阈值（m/s），用于过零切换判定*/
+static const float ZERO_SPEED_EPS = 0.2f;
+
+/*待翻转速度缓存（m/s）*/
+static float pending_speed[4] = {0.0f};
+/*角度到达超时计数器*/
+static uint32_t angle_timeout_cnt[4] = {0};
+/*全局角度到达状态：1-全部到达，0-有未到达*/
+static uint8_t all_angle_arrived = 0;
+/*超时异常处理标志*/
+static uint8_t timeout_exception_flag = 0;
+/*零速启动状态：1-启动中，0-正常*/
+static uint8_t zero_speed_start_flag = 1;
+/*驱动轮速度缓冲系数*/
+static float speed_ramp_factor = 0.0f;
+
+/********************************自定义函数************************************/
+/**********************************************************************
+  * @ 函数名  ： Steering_Wheel_chassis_Forward_kinematic_solution
+  * @ 功能说明： 四轮舵轮底盘运动学正解（由各轮速度与转角解算机体vx、vy、ω）
+  * @ 参数    ： 无
+  * @ 返回值  ： 无
+  * @ 涉及变量： chassis_parameter_struct chassis_parameter：底盘参数结构体
+  * @ 优化说明： 使用__attribute__((const))优化，减少变量和运算，提高运行速度
+  ********************************************************************/
+
+void Steering_Wheel_Chassis_Forward_Kinematic(void)
+{
+    /* 一次性读取所有轮速，减少内存访问 */
+    float s_fl = chassis_parameter.Wheel_Group[IDX_FL].speed_mps;
+    float s_fr = chassis_parameter.Wheel_Group[IDX_FR].speed_mps;
+    float s_rl = chassis_parameter.Wheel_Group[IDX_RL].speed_mps;
+    float s_rr = chassis_parameter.Wheel_Group[IDX_RR].speed_mps;
+
+    /* 一次性读取所有转角并转换为弧度，合并运算 */
+    float a_fl = chassis_parameter.Wheel_Group[0].position * DEG_TO_RAD_C;
+    float a_fr = chassis_parameter.Wheel_Group[1].position * DEG_TO_RAD_C;
+    float a_rl = chassis_parameter.Wheel_Group[2].position * DEG_TO_RAD_C;
+    float a_rr = chassis_parameter.Wheel_Group[3].position * DEG_TO_RAD_C;
+
+    /* 直接计算速度分量，减少中间变量 */
+     float vx_est = 0.25f * (s_fl * arm_cos_f32(a_fl) + s_fr * arm_cos_f32(a_fr) +
+         s_rl * arm_cos_f32(a_rl) + s_rr * arm_cos_f32(a_rr));
+     float vy_est = 0.25f * (s_fl * arm_sin_f32(a_fl) + s_fr * arm_sin_f32(a_fr) +
+         s_rl * arm_sin_f32(a_rl) + s_rr * arm_sin_f32(a_rr));
+
+    /* 角速度估计：使用常量几何参数，减少数组访问 */
+     float omega_sum = ((vx_est - s_fl * arm_cos_f32(a_fl)) / Rx) +
+         ((vx_est - s_fr * arm_cos_f32(a_fr)) / (-Rx)) +
+        ((s_rl * arm_sin_f32(a_rl) - vy_est) / (-Ry)) +
+        ((s_rr * arm_sin_f32(a_rr) - vy_est) / (-Ry));
+
+    /*写入反馈机体坐标系线速度X（m/s）*/
+    chassis_parameter.Chassis_Feedback.Linear_velocity_X = vx_est;
+    /*写入反馈机体坐标系线速度Y（m/s）*/
+    chassis_parameter.Chassis_Feedback.Linear_velocity_Y = vy_est;
+}
+
+
+/**********************************************************************
+  * @ 函数名  ： Check_All_Steering_Angle_Arrived
+  * @ 功能说明： 统一检查所有舵轮转向角度是否已到达目标角度
+  * @ 参数    ： 无
+  * @ 返回值  ： uint8_t：1-全部到达，0-有未到达
+  * @ 涉及变量： Steering_Wheel_chassis.steeringAngle/target
+  * @ 优化说明： 取消索引检查，统一判断，支持死区和异常处理
+  ********************************************************************/
+static uint8_t __attribute__((optimize("-O2"))) Check_All_Steering_Angle_Arrived(void)
+{
+    uint8_t arrived_count = 0;
+    uint8_t timeout_count = 0;
+
+    /* 逐轮检查角度到达状态 */
+    for (int i = 0; i < 4; i++)
+    {
+        float current_deg = Steering_Wheel_chassis.steeringAngle[i];
+        float target_deg = Steering_Wheel_chassis.steeringAngleTarget[i];
+        float delta = fabsf(current_deg - target_deg);
+
+        /* 规范化角度差到[0,180]范围 */
+        if (delta > 180.0f) delta = 360.0f - delta;
+
+        /* 死区处理：如果在死区内，认为已到达 */
+        if (delta <= ANGLE_DEAD_ZONE)
+        {
+            Steering_Wheel_chassis.angleReached[i] = 1;
+            angle_timeout_cnt[i] = 0; /* 清零超时计数器 */
+            arrived_count++;
+            continue;
+        }
+
+        /* 正常阈值检查 */
+        if (delta <= ANGLE_ARRIVE_THRESHOLD)
+        {
+            Steering_Wheel_chassis.angleReached[i] = 1;
+            angle_timeout_cnt[i] = 0; /* 清零超时计数器 */
+            arrived_count++;
+        }
+        else
+        {
+            /* 检查超时：基于系统节拍，假设1ms调用一次 */
+            if (angle_timeout_cnt[i] >= ANGLE_ARRIVE_TIMEOUT)
+            {
+                /* 超时异常处理：记录超时状态，但强制认为到达，避免卡死 */
+                timeout_count++;
+                Steering_Wheel_chassis.angleReached[i] = 1; /* 强制认为到达 */
+                angle_timeout_cnt[i] = 0; /* 重置计数器 */
+                arrived_count++;
+
+                /* 设置超时异常标志，可用于上层报警 */
+                if (timeout_count >= MAX_UNARRIVED_WHEELS)
+                {
+                    timeout_exception_flag = 1;
+                }
+            }
+            else
+            {
+                angle_timeout_cnt[i]++; /* 递增超时计数器 */
+                Steering_Wheel_chassis.angleReached[i] = 0;
+            }
+        }
+    }
+
+    /* 特殊情况处理 */
+    if (timeout_exception_flag)
+    {
+        /* 如果有超时异常，允许最多MAX_UNARRIVED_WHEELS个轮子未到达 */
+        if ((4 - arrived_count) <= MAX_UNARRIVED_WHEELS)
+        {
+            all_angle_arrived = 1;
+            return 1;
+        }
+    }
+
+    /* 正常情况：所有轮子都必须到达 */
+    if (arrived_count >= 4)
+    {
+        all_angle_arrived = 1;
+        timeout_exception_flag = 0; /* 清除异常标志 */
+        return 1;
+    }
+
+    all_angle_arrived = 0;
+    return 0;
+}
+
+/**********************************************************************
+  * @ 函数名  ： Steering_Wheel_Coordination_Control
+  * @ 功能说明： 舵轮协调控制（根据转向角度差计算速度限制系数）
+  * @ 参数    ： 无
+  * @ 返回值  ： 无
+  * @ 涉及变量： Steering_Wheel_chassis_wheels_struct Steering_Wheel_chassis
+  ********************************************************************/
+static void __attribute__((optimize("-O2"))) Steering_Wheel_Coordination_Control(void)
+{
+    /*检查零速启动状态*/
+    uint8_t all_near_target = 1;
+    uint8_t large_angle_exists = 0;
+
+    /*逐轮检查角度差*/
+    for (int i = 0; i < 4; i++)
+    {
+        float current_deg = Steering_Wheel_chassis.steeringAngle[i];
+        float target_deg = Steering_Wheel_chassis.steeringAngleTarget[i];
+        float delta = fabsf(current_deg - target_deg);
+
+        /*规范化角度差到[0,180]范围*/
+        if (delta > 180.0f) delta = 360.0f - delta;
+
+        /*零速启动检查*/
+        if (delta > START_ANGLE_APPROACH_THRESHOLD)
+        {
+            all_near_target = 0;
+        }
+
+        /*大角度转向检查*/
+        if (delta > LARGE_ANGLE_THRESHOLD)
+        {
+            large_angle_exists = 1;
+            Steering_Wheel_chassis.speedLimitFactor[i] = LARGE_ANGLE_SPEED_LIMIT;
+        }
+        else if (delta > ANGLE_ARRIVE_THRESHOLD)
+        {
+            /*小角度转向，线性插值速度限制*/
+            float ratio = (delta - ANGLE_ARRIVE_THRESHOLD) / (LARGE_ANGLE_THRESHOLD - ANGLE_ARRIVE_THRESHOLD);
+            Steering_Wheel_chassis.speedLimitFactor[i] = SMALL_ANGLE_SPEED_LIMIT + ratio * (LARGE_ANGLE_SPEED_LIMIT -
+                SMALL_ANGLE_SPEED_LIMIT);
+        }
+        else
+        {
+            /*角度已到达，允许全速*/
+            Steering_Wheel_chassis.speedLimitFactor[i] = 1.0f;
+        }
+    }
+
+    /*零速启动状态更新*/
+    if (zero_speed_start_flag)
+    {
+        if (all_near_target)
+        {
+            zero_speed_start_flag = 0; /*退出零速启动状态*/
+            speed_ramp_factor = 0.0f; /*重置缓冲系数*/
+        }
+    }
+    else
+    {
+        /*正常运动中，如有大角度转向，降低整体速度*/
+        if (large_angle_exists)
+        {
+            speed_ramp_factor = fmaxf(speed_ramp_factor - 0.02f, 0.3f); /*逐步降低到30%*/
+        }
+        else
+        {
+            speed_ramp_factor = fminf(speed_ramp_factor + 0.05f, 1.0f); /*逐步恢复到100%*/
+        }
+    }
+}
+
+/**********************************************************************
+  * @ 函数名  ： Steering_Wheel_Steer_angle_change
+  * @ 功能说明： 舵向电机就近转位角度计算（差值>90°时翻转180°并反转轮速）
+  * @ 参数    ： int idx：轮索引（0:FL,1:FR,2:RL,3:RR）
+  *              float desired_deg：期望方向角（度）
+  *              float* speed_mps：指向轮线速度，必要时取反
+  * @ 返回值  ： float：就近修正后的目标角（度）
+  * @ 涉及变量： Steering_Wheel_chassis_wheels_struct Steering_Wheel_chassis
+  ********************************************************************/
+/*过零切换状态机：0-正常，1-等待过零*/
+static uint8_t reversing_flag[4] = {0};
+
+static float Steering_Wheel_Steer_angle_change(
+                 int idx, float desired_deg, float* speed_mps)
+{
+    /*边界检查：确保索引有效*/
+    if (idx < 0 || idx >= 4 || speed_mps == NULL)
+    {
+        return desired_deg;
+    }
+
+    /*如当前处于"等待过零"状态，先检查反馈速度*/
+    if (reversing_flag[idx])
+    {
+        /*读取当前轮线速度反馈*/
+        float fb = chassis_parameter.Wheel_Group[IDX_FL + idx].speed_mps;
+        /*若已接近零速，则执行翻转并退出状态机*/
+        if (fabsf(fb) < ZERO_SPEED_EPS)
+        {
+            /*检查速度反向缓冲计数器*/
+            if (Steering_Wheel_chassis.reverseBufferCnt[idx] == 0)
+            {
+                /*开始缓冲，设置缓冲计数器*/
+                Steering_Wheel_chassis.reverseBufferCnt[idx] = SPEED_REVERSE_BUFFER_TIME;
+            }
+
+            if (Steering_Wheel_chassis.reverseBufferCnt[idx] > 0)
+            {
+                /*缓冲期间逐步释放速度*/
+                float buffer_ratio = 1.0f - (float)Steering_Wheel_chassis.reverseBufferCnt[idx] /
+                    SPEED_REVERSE_BUFFER_TIME;
+                *speed_mps = pending_speed[idx] * buffer_ratio;
+                Steering_Wheel_chassis.reverseBufferCnt[idx]--;
+
+                /*保持上一周期角度（不更新）*/
+                return Steering_Wheel_chassis.steeringAngleTarget[idx];
+            }
+            else
+            {
+                /*缓冲完成，正式应用待翻转速度*/
+                *speed_mps = pending_speed[idx];
+                /*清状态机*/
+                reversing_flag[idx] = 0;
+                /*返回修正后的目标角*/
+                return desired_deg;
+            }
+        }
+        /*尚未过零，继续输出0*/
+        *speed_mps = 0.0f;
+        /*保持上一周期角度（不更新）*/
+        return Steering_Wheel_chassis.steeringAngleTarget[idx];
+    }
+
+    /*当前舵向角（度）*/
+    float current_deg = Steering_Wheel_chassis.steeringAngle[idx];
+    /*角度差（度），规范化至[-180,180]*/
+    float delta = desired_deg - current_deg;
+    /*规范化处理（加/减360°）*/
+    while (delta > 180.0f) { delta -= 360.0f; }
+    /*规范化处理（加/减360°）*/
+    while (delta < -180.0f) { delta += 360.0f; }
+    /*就近转位：若|差|>90°，翻转方向并反转轮速*/
+    if (delta > 90.0f)
+    {
+        /*目标角减去180°*/
+        desired_deg -= 180.0f;
+        /*缓存待翻转速度，并进入“等待过零”状态*/
+        pending_speed[idx] = -*speed_mps;
+        reversing_flag[idx] = 1;
+        /*本周期先输出0*/
+        *speed_mps = 0.0f;
+        /*标记需要速度反转*/
+        Steering_Wheel_chassis.turnFlag[idx] = 1;
+    }
+    else if (delta < -90.0f)
+    {
+        /*目标角加上180°*/
+        desired_deg += 180.0f;
+        /*缓存待翻转速度，并进入“等待过零”状态*/
+        pending_speed[idx] = -*speed_mps;
+        reversing_flag[idx] = 1;
+        /*本周期先输出0*/
+        *speed_mps = 0.0f;
+        /*标记需要速度反转*/
+        Steering_Wheel_chassis.turnFlag[idx] = 1;
+    }
+    else
+    {
+        /*无需就近翻转*/
+        Steering_Wheel_chassis.turnFlag[idx] = 0;
+    }
+    /*返回修正后的目标角（度）*/
+    return desired_deg;
+}
+
+/**********************************************************************
+  * @ 函数名  ： Steering_Wheel_chassis
+  * @ 功能说明： 四轮舵轮底盘运动学逆解（计算各轮线速度与就近转向目标角）
+  * @ 参数    ： 无
+  * @ 返回值  ： 无
+  * @ 涉及变量： Steering_Wheel_chassis_wheels_struct Steering_Wheel_chassis
+  ********************************************************************/
+
+void __attribute__((optimize("-O2"))) Steering_Wheel_Chassis_Inverse_Kinematics(void)
+{
+    /*线速度→电机rpm换算系数（60/(2πR)·ratio）*/
+    const float K = (60.0f / (2.0f * PI * WHEEL_RADIUS / 1000.0f)) * WHEEL_MOTOR_RATIO;
+
+    /*期望机体线速度X（m/s）*/
+    float vx = chassis_parameter.Chassis_Set.Linear_velocity_X;
+    /*期望机体线速度Y（m/s）*/
+    float vy = chassis_parameter.Chassis_Set.Linear_velocity_Y;
+    /*期望角速度（rad/s）*/
+    float wz = chassis_parameter.Chassis_Output.PID_Angular_velocity;
+
+    /*各轮相对机体中心坐标（m）*/
+    float r_ix[4] = {Ry, Ry, -Ry, -Ry};
+    /*各轮相对机体中心坐标（m）*/
+    float r_iy[4] = {Rx, -Rx, Rx, -Rx};
+
+    /*四轮线速度向量分量与模长*/
+    float ux[4];
+    /*四轮线速度向量分量与模长*/
+    float uy[4];
+    /*四轮线速度标量（m/s）*/
+    float spd[4];
+    /*四轮期望舵向角（度）*/
+    float ang_deg[4];
+
+    /*逐轮计算速度向量 u = [vx,vy] + ω×r = [vx - ω*r_y, vy + ω*r_x]*/
+    for (int i = 0; i < 4; ++i)
+    {
+        /*x分量（m/s）*/
+        ux[i] = vx - wz * r_iy[i];
+        /*y分量（m/s）*/
+        uy[i] = vy + wz * r_ix[i];
+        /*模长（m/s）*/
+        arm_sqrt_f32(ux[i] * ux[i] + uy[i] * uy[i], &spd[i]);
+        /*期望角（度）*/
+        ang_deg[i] = RAD_TO_DEG_C * atan2f(uy[i], ux[i]);
+
+        Steering_Wheel_chassis.steeringAngle[i] = chassis_parameter.Wheel_Group[i].position;
+    }
+
+    /*就近转向处理（可能翻转角度并反转轮速）*/
+    // ang_deg[0] = Steering_Wheel_Steer_angle_change(0, ang_deg[0], &spd[0]);
+    // /*就近转向处理*/
+    // ang_deg[1] = Steering_Wheel_Steer_angle_change(1, ang_deg[1], &spd[1]);
+    // /*就近转向处理*/
+    // ang_deg[2] = Steering_Wheel_Steer_angle_change(2, ang_deg[2], &spd[2]);
+    // /*就近转向处理*/
+    // ang_deg[3] = Steering_Wheel_Steer_angle_change(3, ang_deg[3], &spd[3]);
+
+    /*写入目标舵向角（度）*/
+    memcpy(Steering_Wheel_chassis.steeringAngleTarget, ang_deg, sizeof(ang_deg));
+
+    /*将线速度写入底盘轮组，供后续转速换算*/
+
+    chassis_parameter.Wheel_Group[IDX_FL].speed_rpm = spd[0] * K;
+
+    chassis_parameter.Wheel_Group[IDX_FR].speed_rpm = spd[1] * K;
+
+    chassis_parameter.Wheel_Group[IDX_RL].speed_rpm = spd[2] * K;
+
+    chassis_parameter.Wheel_Group[IDX_RR].speed_rpm = spd[3] * K;
+}
+
+/**********************************************************************
+  * @ 函数名  ： Steering_Wheel_chassis_moto_PID
+  * @ 功能说明： 舵轮底盘各轮电机转速闭环计算（协调控制策略）
+  * @ 参数    ： 无
+  * @ 返回值  ： 无
+  * @ 涉及变量： chassis_parameter.Wheel_Group[].motor_output
+  * @ 优化说明： 根据转向角度差动态调整驱动轮速度，实现协调控制
+  ********************************************************************/
+void Steering_Wheel_chassis_moto_PID(void)
+{
+    /*线速度→电机rpm换算系数（60/(2πR)·ratio）*/
+    const float K = (60.0f / (2.0f * PI * WHEEL_RADIUS / 1000.0f)) * WHEEL_MOTOR_RATIO;
+
+    /*执行协调控制算法*/
+    Steering_Wheel_Coordination_Control();
+
+    /*零速启动状态处理*/
+    if (zero_speed_start_flag)
+    {
+        /*零速启动时，只有角度接近目标才允许驱动*/
+        if (!Check_All_Steering_Angle_Arrived())
+        {
+            chassis_parameter.Wheel_Group[IDX_FL].motor_output = 0;
+            chassis_parameter.Wheel_Group[IDX_FR].motor_output = 0;
+            chassis_parameter.Wheel_Group[IDX_RL].motor_output = 0;
+            chassis_parameter.Wheel_Group[IDX_RR].motor_output = 0;
+            return;
+        }
+    }
+
+    /*正常协调控制：根据角度差限制驱动轮速度*/
+    float final_speed[4];
+
+    /*逐轮应用速度限制*/
+    for (int i = 0; i < 4; i++)
+    {
+        /*获取原始目标速度*/
+        float target_speed = chassis_parameter.Wheel_Group[IDX_FL + i].speed_rpm / K;
+
+        /*应用协调控制限制*/
+        float limited_speed = target_speed * Steering_Wheel_chassis.speedLimitFactor[i];
+
+        /*应用整体缓冲系数*/
+        if (!zero_speed_start_flag)
+        {
+            limited_speed *= speed_ramp_factor;
+        }
+        else
+        {
+            /*零速启动时逐步释放速度*/
+            limited_speed *= 0.3f; /*启动时限制到30%*/
+        }
+
+        final_speed[i] = limited_speed;
+    }
+
+    /*输出到电机（考虑reversing_flag状态）*/
+    for (int i = 0; i < 4; i++)
+    {
+        if (reversing_flag[i])
+        {
+            /*处于速度反向缓冲状态，使用已经计算好的缓冲速度*/
+            /*速度已经在Steering_Wheel_Steer_angle_change中设置*/
+            chassis_parameter.Wheel_Group[IDX_FL + i].motor_output = (int16_t)(
+                chassis_parameter.Wheel_Group[IDX_FL + i].speed_rpm);
+        }
+        else
+        {
+            /*正常状态，使用协调控制后的速度*/
+            chassis_parameter.Wheel_Group[IDX_FL + i].motor_output = (int16_t)(final_speed[i] * K);
+        }
+    }
+}
+
+/**********************************************************************
+  * @ 函数名  ： Steering_Wheel_chassis_output
+  * @ 功能说明： 舵轮底盘集中控制输出（速度与舵向）
+  * @ 参数    ： 无
+  * @ 返回值  ： 无
+  * @ 涉及变量： GM6020/M3508电机实例
+  ********************************************************************/
+
+void Steering_Wheel_chassis_output(void)
+{
+    /*集中下发电机目标*/
+    Chassis_ApplyWheelTargets();
+}
+
+/**********************************************************************
+  * @ 函数名  ： Chassis_Steering_Wheel
+  * @ 功能说明： 舵轮底盘控制函数（协调控制策略的完整控制流程）
+  * @ 参数    ： 无
+  * @ 返回值  ： 无
+  * @ 涉及变量： 底盘控制参数结构体
+  * @ 控制流程： 正解→逆解→协调控制→条件驱动→输出
+  * @ 特殊处理： 支持死区、超时异常处理、协调控制
+  ********************************************************************/
+void Chassis_Steering_Wheel(void)
+{
+    /*运动学正解*/
+    Steering_Wheel_Chassis_Forward_Kinematic();
+    /*运动学逆解（含就近转向）*/
+    Steering_Wheel_Chassis_Inverse_Kinematics();
+    /*各轮电机转速闭环计算（协调控制策略）*/
+    Steering_Wheel_chassis_moto_PID();
+    /*集中控制输出*/
+    Steering_Wheel_chassis_output();
+}
+
+#endif
+
+/******************************** 文件结束 ************************************/

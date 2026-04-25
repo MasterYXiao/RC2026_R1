@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Checklist"
+  short_description: "Create requirement-quality checklists"
+  default_prompt: "Use $speckit-checklist to generate a requirements quality checklist."

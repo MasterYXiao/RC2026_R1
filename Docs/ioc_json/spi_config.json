@@ -1,0 +1,26 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.417328",
+    "description": "SPI配置"
+  },
+  "instances": {
+    "SPI1": {
+      "name": "SPI1",
+      "mode": "SPI_MODE_MASTER",
+      "direction": "SPI_DIRECTION_2LINES",
+      "baud_rate": "5.25 MBits/s",
+      "clock_polarity": "SPI_POLARITY_HIGH",
+      "clock_phase": "SPI_PHASE_2EDGE",
+      "pins": {
+        "PA7": "SPI1_MOSI",
+        "PB3": "SPI1_SCK",
+        "PB4": "SPI1_MISO"
+      },
+      "parameters": {
+        "BaudRatePrescaler": "SPI_BAUDRATEPRESCALER_16",
+        "IPParameters": "VirtualType,Mode,Direction,CalculateBaudRate,BaudRatePrescaler,CLKPolarity,CLKPhase",
+        "VirtualType": "VM_MASTER"
+      }
+    }
+  }
+}

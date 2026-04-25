@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.417741",
+    "description": "芯片内存分配配置"
+  },
+  "mcu_info": {
+    "name": "STM32F407I(E-G)Hx",
+    "family": "STM32F4",
+    "package": "UFBGA176"
+  },
+  "flash": {
+    "total_size": "1MB",
+    "start_address": "0x08000000",
+    "regions": [
+      {
+        "name": "FLASH",
+        "start": "0x8000000",
+        "size": "1024K",
+        "size_bytes": 1048576,
+        "end": "0x8100000"
+      }
+    ]
+  },
+  "ram": {
+    "total_size": "560KB",
+    "regions": [
+      {
+        "name": "DTCMRAM",
+        "start": "0x20000000",
+        "size": "128K",
+        "purpose": "DTCM"
+      },
+      {
+        "name": "RAM_D1",
+        "start": "0x24000000",
+        "size": "320K",
+        "purpose": "AXI SRAM"
+      },
+      {
+        "name": "RAM_D2",
+        "start": "0x30000000",
+        "size": "32K",
+        "purpose": "RAM_D2"
+      },
+      {
+        "name": "RAM_D3",
+        "start": "0x38000000",
+        "size": "16K",
+        "purpose": "D3 SRAM"
+      },
+      {
+        "name": "ITCMRAM",
+        "start": "0x00000000",
+        "size": "64K",
+        "purpose": "ITCM"
+      }
+    ]
+  },
+  "heap": {
+    "size": "0x5000",
+    "size_bytes": 20480
+  },
+  "stack": {
+    "size": "0x5000",
+    "size_bytes": 20480
+  },
+  "memory_map": {
+    "flash": {
+      "start": "0x8000000",
+      "end": "0x8100000",
+      "size": "1MB",
+      "size_bytes": 1048576
+    },
+    "dtcm": {
+      "start": "0x20000000",
+      "end": "0x20020000",
+      "size": "128KB",
+      "size_bytes": 131072
+    },
+    "axi_sram": {
+      "start": "0x24000000",
+      "end": "0x24050000",
+      "size": "320KB",
+      "size_bytes": 327680
+    },
+    "ram_d2": {
+      "start": "0x30000000",
+      "end": "0x30008000",
+      "size": "32KB",
+      "size_bytes": 32768
+    },
+    "d3_sram": {
+      "start": "0x38000000",
+      "end": "0x38004000",
+      "size": "16KB",
+      "size_bytes": 16384
+    },
+    "itcm": {
+      "start": "0x00000000",
+      "end": "0x10000",
+      "size": "64KB",
+      "size_bytes": 65536
+    }
+  },
+  "mcu_family": "STM32F4"
+}

@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.412234",
+    "ioc_file": "RSCF_C.ioc",
+    "parser_version": "1.2.0"
+  },
+  "project_info": {
+    "project_name": "RSCF_C",
+    "toolchain": "CMake",
+    "firmware_package": "STM32Cube FW_F4 V1.28.3",
+    "cube_mx_version": "6.17.0",
+    "heap_size": "0x5000",
+    "stack_size": "0x5000"
+  },
+  "mcu_info": {
+    "name": "STM32F407I(E-G)Hx",
+    "user_name": "STM32F407IGHx",
+    "family": "STM32F4",
+    "package": "UFBGA176",
+    "cpn": "STM32F407IGH6",
+    "ip_count": "12",
+    "pin_count": "29"
+  },
+  "peripherals": {
+    "usart": [
+      "USART1",
+      "USART6"
+    ],
+    "can": [
+      "CAN1",
+      "CAN2"
+    ],
+    "spi": [
+      "SPI1"
+    ],
+    "i2c": [],
+    "tim": [
+      "TIM4"
+    ],
+    "adc": [],
+    "dac": [],
+    "usb": [
+      "USB_DEVICE",
+      "USB_OTG_FS"
+    ],
+    "other": []
+  },
+  "pin_count": {
+    "total_configured": 29,
+    "gpio_output": 6,
+    "gpio_input": 1
+  }
+}

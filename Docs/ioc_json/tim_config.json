@@ -1,0 +1,22 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.417414",
+    "description": "定时器配置"
+  },
+  "instances": {
+    "TIM4": {
+      "name": "TIM4",
+      "type": "Unknown",
+      "prescaler": 27,
+      "period": 9999,
+      "channels": {
+        "Channel-PWM\\ Generation3\\ CH3": "TIM_CHANNEL_3"
+      },
+      "pins": {},
+      "parameters": {
+        "IPParameters": "Channel-PWM Generation3 CH3,Period,Prescaler,Pulse-PWM Generation3 CH3",
+        "Pulse-PWM\\ Generation3\\ CH3": "5000"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "metadata": {
+    "generated_at": "2026-04-14T12:08:38.417625",
+    "description": "FreeRTOS配置"
+  },
+  "enabled": true,
+  "heap_size": 20000,
+  "tasks": [
+    {
+      "name": "defaultTask",
+      "definition": "defaultTask,24,3000,StartDefaultTask,As weak,NULL,Static,defaultTaskBuffer,defaultTaskControlBlock"
+    }
+  ],
+  "parameters": {
+    "FootprintOK": "true",
+    "INCLUDE_pcTaskGetTaskName": "1",
+    "IPParameters": "Tasks01,configENABLE_FPU,configTOTAL_HEAP_SIZE,INCLUDE_pcTaskGetTaskName,FootprintOK",
+    "configENABLE_FPU": "1",
+    "configTOTAL_HEAP_SIZE": "20000"
+  }
+}

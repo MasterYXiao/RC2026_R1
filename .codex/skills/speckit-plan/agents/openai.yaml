@@ -1,0 +1,4 @@
+interface:
+  display_name: "Speckit Plan"
+  short_description: "Generate implementation plans from specs"
+  default_prompt: "Use $speckit-plan to generate design artifacts from spec.md."

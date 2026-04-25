@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-04-14T20:36:37+08:00",
+  "project": {
+    "root": ".",
+    "name": "RSCF_C",
+    "ioc_file": "RSCF_C.ioc"
+  },
+  "mcu": {
+    "family": "STM32F4",
+    "name": "STM32F407I(E-G)Hx",
+    "user_name": "STM32F407IGHx"
+  },
+  "artifacts": {
+    "startup_file": "startup_stm32f407xx.s",
+    "linker_file": "STM32F407XX_FLASH.ld",
+    "svd_file": "",
+    "cfg_file": "rtt.cfg",
+    "elf": "build_gcc/RSCF_C.elf",
+    "hex": "build_gcc/RSCF_C.hex",
+    "map": "build_gcc/RSCF_C.map",
+    "jlink_flash": "",
+    "jlink_debug": "",
+    "jlink_rtt": ""
+  },
+  "debug": {
+    "probe": "jlink",
+    "device": "STM32F407IGHx",
+    "interface": "SWD",
+    "speed_khz": "4000"
+  },
+  "rtt": {
+    "symbol": "_SEGGER_RTT",
+    "scan_window": "0x20000000:0x00030000"
+  },
+  "runtime": {
+    "profile_dir": ".codex/bfd",
+    "legacy_profile_dir": ".codex/stm32/bootstrap",
+    "profile_json": ".codex/bfd/active_profile.json",
+    "profile_env": ".codex/bfd/active_profile.env",
+    "legacy_profile_json": ".codex/stm32/bootstrap/active_profile.json",
+    "legacy_profile_env": ".codex/stm32/bootstrap/active_profile.env",
+    "ioc_json_dir": ".codex/bfd/ioc_json",
+    "profile_overrides_env": ".codex/bfd/profile_overrides.env",
+    "fingerprint_version": "1",
+    "fingerprint": "c3ab669474cecd7aa9a90796fd737019e52c068c67d61c0e40f04e4a1087771c"
+  },
+  "tooling": {
+    "jlink_available": true
+  },
+  "capabilities": {
+    "flash": true,
+    "rtt": true,
+    "register_capture": false
+  },
+  "gaps": {
+    "blockers": [
+      "Missing SVD file (*.svd)"
+    ],
+    "warnings": []
+  },
+  "generated_files": []
+}

@@ -1,0 +1,129 @@
+{
+  "updated_at": "2026-03-08T15:49:53+08:00",
+  "patterns": [
+    {
+      "signature": "UnknownFault|PC=0x0801655A|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-07T20:19:03+08:00",
+      "last_seen": "2026-03-07T20:19:03+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_201903.json"
+      ]
+    },
+    {
+      "signature": "HardFault|PC=0x08011C40|CFSR=0x00010000",
+      "fault_type": "HardFault",
+      "count": 3,
+      "first_seen": "2026-03-07T20:19:29+08:00",
+      "last_seen": "2026-03-07T21:36:22+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00010000, HFSR=0x40000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_201929.json",
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_210257.json",
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_213622.json"
+      ]
+    },
+    {
+      "signature": "UnknownFault|PC=0x08016558|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-07T20:35:42+08:00",
+      "last_seen": "2026-03-07T20:35:42+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_203542.json"
+      ]
+    },
+    {
+      "signature": "HardFault|PC=0x08011C3E|CFSR=0x00010000",
+      "fault_type": "HardFault",
+      "count": 2,
+      "first_seen": "2026-03-07T20:35:50+08:00",
+      "last_seen": "2026-03-07T21:35:14+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00010000, HFSR=0x40000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_203550.json",
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_213514.json"
+      ]
+    },
+    {
+      "signature": "UnknownFault|PC=0x08017B7A|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-07T21:02:49+08:00",
+      "last_seen": "2026-03-07T21:02:49+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_210249.json"
+      ]
+    },
+    {
+      "signature": "UnknownFault|PC=0x08006556|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-07T21:35:05+08:00",
+      "last_seen": "2026-03-07T21:35:05+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_213505.json"
+      ]
+    },
+    {
+      "signature": "UnknownFault|PC=0x080165E8|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-07T21:36:13+08:00",
+      "last_seen": "2026-03-07T21:36:13+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-07/ERR_20260307_213613.json"
+      ]
+    },
+    {
+      "signature": "UnknownFault|PC=0x080166B8|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-08T15:48:45+08:00",
+      "last_seen": "2026-03-08T15:48:45+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-08/ERR_20260308_154844.json"
+      ]
+    },
+    {
+      "signature": "HardFault|PC=0x08011C50|CFSR=0x00010000",
+      "fault_type": "HardFault",
+      "count": 1,
+      "first_seen": "2026-03-08T15:48:53+08:00",
+      "last_seen": "2026-03-08T15:48:53+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00010000, HFSR=0x40000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-08/ERR_20260308_154853.json"
+      ]
+    },
+    {
+      "signature": "UnknownFault|PC=0x080166BA|CFSR=0x00000000",
+      "fault_type": "UnknownFault",
+      "count": 1,
+      "first_seen": "2026-03-08T15:49:49+08:00",
+      "last_seen": "2026-03-08T15:49:49+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00000000, HFSR=0x00000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-08/ERR_20260308_154949.json"
+      ]
+    },
+    {
+      "signature": "HardFault|PC=0x08011C4E|CFSR=0x00010000",
+      "fault_type": "HardFault",
+      "count": 1,
+      "first_seen": "2026-03-08T15:49:53+08:00",
+      "last_seen": "2026-03-08T15:49:53+08:00",
+      "latest_fix_playbook": "Check PC/LR mapping; decode CFSR=0x00010000, HFSR=0x40000000; verify stack and invalid pointers",
+      "evidence_paths": [
+        "/home/xuan/RC2026/STM32/RSCF_A/logs/hw_error/2026-03-08/ERR_20260308_154953.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+uint8 COMMAND_PICK_KFS=0
+uint8 COMMAND_OPEN_SUCTION=1
+uint8 COMMAND_CLOSE_SUCTION=2
+uint8 COMMAND_LIFT_KFS=3
+uint8 command  # 放置 KFS 动作命令
+---
+uint8 action_id
+uint8 action_state
+uint8 action_ticket
+uint8 action_result
+uint8 task_state  # 当前 action 阶段码，来源于 SYSTEM_STATUS.action_progress
+---
+uint8 TASK_STATE_IDLE=0
+uint8 TASK_STATE_PICKING_KFS=1
+uint8 TASK_STATE_ACQUIRE_SUCCESS=2
+uint8 TASK_STATE_ACQUIRE_FAIL=3
+uint8 TASK_STATE_PLACING=4
+uint8 TASK_STATE_PLACE_SUCCESS=5
+uint8 TASK_STATE_PLACE_FAIL=6
+uint8 TASK_STATE_OPEN_SUCTION=7
+uint8 TASK_STATE_CLOSE_SUCTION=8
+uint8 action_id
+uint8 action_state
+uint8 action_ticket
+uint8 action_result
+uint8 task_state  # 当前 action 阶段码，来源于 SYSTEM_STATUS.action_progress

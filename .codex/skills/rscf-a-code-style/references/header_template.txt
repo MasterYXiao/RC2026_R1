@@ -1,0 +1,77 @@
+/*******************************************************************************
+
+                      Copyright (C), 2025-2026, NCU_Roboteam
+
+ *******************************************************************************
+  File Name    : template.h
+  Version      : V20250101.1
+  Author       : Author Name
+  Created Date : 2025-01-01
+  Description  : Brief description of header file purpose
+  Supplement   : Additional notes
+
+*******************************************************************************/
+
+#ifndef __TEMPLATE_H
+#define __TEMPLATE_H
+
+/*============================== Include Files ===============================*/
+
+#include <stdint.h>
+#include <stdbool.h>
+
+/*============================ Macro Definitions =============================*/
+
+#define TEMPLATE_VERSION_MAJOR    1
+#define TEMPLATE_VERSION_MINOR    0
+
+/*=========================== Type Definitions ===============================*/
+
+/**
+ * @brief Template configuration structure
+ */
+typedef struct {
+    uint32_t param1;    /*!< Parameter 1 description */
+    uint32_t param2;    /*!< Parameter 2 description */
+} Template_Config_t;
+
+/**
+ * @brief Template status enumeration
+ */
+typedef enum {
+    TEMPLATE_STATUS_OK = 0,      /*!< Operation successful */
+    TEMPLATE_STATUS_ERROR,       /*!< Generic error */
+    TEMPLATE_STATUS_BUSY,        /*!< Device busy */
+    TEMPLATE_STATUS_TIMEOUT      /*!< Operation timeout */
+} Template_Status_t;
+
+/*========================== Global Variables ================================*/
+
+extern Template_Config_t g_templateConfig;
+
+/*========================== Function Prototypes =============================*/
+
+/**
+ * @brief   Initialize the template module
+ * @param   config: Pointer to configuration structure
+ * @retval  TEMPLATE_STATUS_OK on success, error code otherwise
+ * @note    Must be called before using other functions
+ */
+Template_Status_t Template_Init(Template_Config_t *config);
+
+/**
+ * @brief   Deinitialize the template module
+ * @param   None
+ * @retval  None
+ */
+void Template_DeInit(void);
+
+/**
+ * @brief   Process template data
+ * @param   data: Input data to process
+ * @param   len: Length of data in bytes
+ * @retval  TEMPLATE_STATUS_OK on success, error code otherwise
+ */
+Template_Status_t Template_Process(uint8_t *data, uint32_t len);
+
+#endif /* __TEMPLATE_H */

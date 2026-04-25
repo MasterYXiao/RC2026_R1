@@ -1,0 +1,247 @@
+{
+  "id": "2026-04-04-000522",
+  "generated_at": "2026-04-03T16:05:22.790107621Z",
+  "language": "zh",
+  "pages": [
+    {
+      "slug": "1-gai-lan",
+      "title": "概览",
+      "file": "1-gai-lan.md",
+      "section": "入门指南",
+      "level": "Beginner"
+    },
+    {
+      "slug": "2-kuai-su-kai-shi",
+      "title": "快速开始",
+      "file": "2-kuai-su-kai-shi.md",
+      "section": "入门指南",
+      "level": "Beginner"
+    },
+    {
+      "slug": "3-cang-ku-zheng-ti-fen-ceng-yu-yue-du-shun-xu",
+      "title": "仓库整体分层与阅读顺序",
+      "file": "3-cang-ku-zheng-ti-fen-ceng-yu-yue-du-shun-xu.md",
+      "section": "入门指南",
+      "level": "Beginner"
+    },
+    {
+      "slug": "4-dan-ban-di-pan-ban-yu-yun-tai-ban-de-bian-yi-pei-zhi",
+      "title": "单板、底盘板与云台板的编译配置",
+      "file": "4-dan-ban-di-pan-ban-yu-yun-tai-ban-de-bian-yi-pei-zhi.md",
+      "section": "入门指南",
+      "level": "Beginner"
+    },
+    {
+      "slug": "5-ji-qi-ren-can-shu-yu-jie-gou-ti-pei-zhi-fang-fa",
+      "title": "机器人参数与结构体配置方法",
+      "file": "5-ji-qi-ren-can-shu-yu-jie-gou-ti-pei-zhi-fang-fa.md",
+      "section": "入门指南",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "6-cong-main-dao-zheng-ji-chu-shi-hua-de-qi-dong-lian-lu",
+      "title": "从 main 到整机初始化的启动链路",
+      "file": "6-cong-main-dao-zheng-ji-chu-shi-hua-de-qi-dong-lian-lu.md",
+      "section": "入门指南",
+      "group": "首次跑通核心流程",
+      "level": "Beginner"
+    },
+    {
+      "slug": "7-freertos-ren-wu-chuang-jian-yu-tui-jian-yun-xing-pin-lu",
+      "title": "FreeRTOS 任务创建与推荐运行频率",
+      "file": "7-freertos-ren-wu-chuang-jian-yu-tui-jian-yun-xing-pin-lu.md",
+      "section": "入门指南",
+      "group": "首次跑通核心流程",
+      "level": "Beginner"
+    },
+    {
+      "slug": "8-ru-he-jie-ru-xin-de-ying-yong-bing-na-ru-ji-qi-ren-zhu-xun-huan",
+      "title": "如何接入新的应用并纳入机器人主循环",
+      "file": "8-ru-he-jie-ru-xin-de-ying-yong-bing-na-ru-ji-qi-ren-zhu-xun-huan.md",
+      "section": "入门指南",
+      "group": "首次跑通核心流程",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "9-di-pan-zi-xi-tong-de-zui-xiao-yun-xing-shi-li",
+      "title": "底盘子系统的最小运行示例",
+      "file": "9-di-pan-zi-xi-tong-de-zui-xiao-yun-xing-shi-li.md",
+      "section": "入门指南",
+      "group": "常见功能试用",
+      "level": "Beginner"
+    },
+    {
+      "slug": "10-pc-shang-wei-ji-tong-xin-lian-lu-de-zui-xiao-lian-diao",
+      "title": "PC/上位机通信链路的最小联调",
+      "file": "10-pc-shang-wei-ji-tong-xin-lian-lu-de-zui-xiao-lian-diao.md",
+      "section": "入门指南",
+      "group": "常见功能试用",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "11-shi-jue-shang-wei-ji-tong-xin-mo-kuai-de-kuai-su-jie-ru",
+      "title": "视觉上位机通信模块的快速接入",
+      "file": "11-shi-jue-shang-wei-ji-tong-xin-mo-kuai-de-kuai-su-jie-ru.md",
+      "section": "入门指南",
+      "group": "常见功能试用",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "12-xi-tong-she-ji-zhe-xue-bing-xing-ying-yong-fa-bu-ding-yue-jie-ou",
+      "title": "系统设计哲学：并行应用 + 发布订阅解耦",
+      "file": "12-xi-tong-she-ji-zhe-xue-bing-xing-ying-yong-fa-bu-ding-yue-jie-ou.md",
+      "section": "深入解析",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "13-san-ceng-jia-gou-quan-jing-app-bsp-yu-modules-de-zhi-ze-bian-jie",
+      "title": "三层架构全景：APP、BSP 与 Modules 的职责边界",
+      "file": "13-san-ceng-jia-gou-quan-jing-app-bsp-yu-modules-de-zhi-ze-bian-jie.md",
+      "section": "深入解析",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "14-ji-qi-ren-he-xin-ru-kou-de-zhi-ze-hua-fen-yu-diao-du-ce-lue",
+      "title": "机器人核心入口的职责划分与调度策略",
+      "file": "14-ji-qi-ren-he-xin-ru-kou-de-zhi-ze-hua-fen-yu-diao-du-ce-lue.md",
+      "section": "深入解析",
+      "level": "Advanced"
+    },
+    {
+      "slug": "15-ming-ling-zhong-shu-ru-he-chou-xiang-zheng-che-kong-zhi-shu-ru",
+      "title": "命令中枢如何抽象整车控制输入",
+      "file": "15-ming-ling-zhong-shu-ru-he-chou-xiang-zheng-che-kong-zhi-shu-ru.md",
+      "section": "深入解析",
+      "group": "应用层核心机制",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "16-xiao-xi-zhong-xin-de-zhu-ti-zhu-ce-ding-yue-yu-xiao-xi-tou-di-ji-zhi",
+      "title": "消息中心的主题注册、订阅与消息投递机制",
+      "file": "16-xiao-xi-zhong-xin-de-zhu-ti-zhu-ce-ding-yue-yu-xiao-xi-tou-di-ji-zhi.md",
+      "section": "深入解析",
+      "group": "应用层核心机制",
+      "level": "Advanced"
+    },
+    {
+      "slug": "17-kua-ying-yong-gong-xiang-shu-ju-de-ding-yi-gui-fan-yu-da-bao-yue-shu",
+      "title": "跨应用共享数据的定义规范与打包约束",
+      "file": "17-kua-ying-yong-gong-xiang-shu-ju-de-ding-yi-gui-fan-yu-da-bao-yue-shu.md",
+      "section": "深入解析",
+      "group": "应用层核心机制",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "18-di-pan-gong-gong-shang-xia-wen-jiu-yun-xing-tai-yu-xin-jie-kou-de-xian-jie-fang-shi",
+      "title": "底盘公共上下文、旧运行态与新接口的衔接方式",
+      "file": "18-di-pan-gong-gong-shang-xia-wen-jiu-yun-xing-tai-yu-xin-jie-kou-de-xian-jie-fang-shi.md",
+      "section": "深入解析",
+      "group": "底盘控制体系",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "19-500hz-li-cheng-ji-ren-wu-yu-200hz-kong-zhi-ren-wu-de-shuang-ren-wu-mo-xing",
+      "title": "500Hz 里程计任务与 200Hz 控制任务的双任务模型",
+      "file": "19-500hz-li-cheng-ji-ren-wu-yu-200hz-kong-zhi-ren-wu-de-shuang-ren-wu-mo-xing.md",
+      "section": "深入解析",
+      "group": "底盘控制体系",
+      "level": "Advanced"
+    },
+    {
+      "slug": "20-duo-che-xing-tong-chou-xiang-mai-lun-san-quan-xiang-chai-su-yu-duo-lun",
+      "title": "多车型统一抽象：麦轮、三全向、差速与舵轮",
+      "file": "20-duo-che-xing-tong-chou-xiang-mai-lun-san-quan-xiang-chai-su-yu-duo-lun.md",
+      "section": "深入解析",
+      "group": "底盘控制体系",
+      "level": "Advanced"
+    },
+    {
+      "slug": "21-dian-ji-gua-pei-ceng-ru-he-ping-bi-dji-dm-deng-bu-tong-zhi-xing-qi-chai-yi",
+      "title": "电机适配层如何屏蔽 DJI/DM 等不同执行器差异",
+      "file": "21-dian-ji-gua-pei-ceng-ru-he-ping-bi-dji-dm-deng-bu-tong-zhi-xing-qi-chai-yi.md",
+      "section": "深入解析",
+      "group": "底盘控制体系",
+      "level": "Advanced"
+    },
+    {
+      "slug": "22-di-pan-zuo-biao-xi-su-du-can-kao-xi-yu-zi-tai-kong-zhi-mo-shi",
+      "title": "底盘坐标系、速度参考系与姿态控制模式",
+      "file": "22-di-pan-zuo-biao-xi-su-du-can-kao-xi-yu-zi-tai-kong-zhi-mo-shi.md",
+      "section": "深入解析",
+      "group": "底盘控制体系",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "23-bsp-chu-shi-hua-yuan-ze-yu-wai-she-zhu-ce-shi-feng-zhuang",
+      "title": "BSP 初始化原则与外设注册式封装",
+      "file": "23-bsp-chu-shi-hua-yuan-ze-yu-wai-she-zhu-ce-shi-feng-zhuang.md",
+      "section": "深入解析",
+      "group": "模块与基础设施",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "24-dian-ji-kong-zhi-ren-wu-de-shi-xu-yao-qiu-yu-zong-xian-fu-zai-kao-liang",
+      "title": "电机控制任务的时序要求与总线负载考量",
+      "file": "24-dian-ji-kong-zhi-ren-wu-de-shi-xu-yao-qiu-yu-zong-xian-fu-zai-kao-liang.md",
+      "section": "深入解析",
+      "group": "模块与基础设施",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "25-imu-led-feng-ming-qi-yu-shou-hu-mo-kuai-de-xie-zuo-fang-shi",
+      "title": "IMU、LED、蜂鸣器与守护模块的协作方式",
+      "file": "25-imu-led-feng-ming-qi-yu-shou-hu-mo-kuai-de-xie-zuo-fang-shi.md",
+      "section": "深入解析",
+      "group": "模块与基础设施",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "26-tong-xin-guan-li-qi-de-xie-yi-ceng-yu-chuan-shu-ceng-jie-ou-she-ji",
+      "title": "通信管理器的协议层与传输层解耦设计",
+      "file": "26-tong-xin-guan-li-qi-de-xie-yi-ceng-yu-chuan-shu-ceng-jie-ou-she-ji.md",
+      "section": "深入解析",
+      "group": "模块与基础设施",
+      "level": "Advanced"
+    },
+    {
+      "slug": "27-shang-wei-ji-xie-yi-pid-fen-pei-biao-yu-xu-lie-hua-shu-ju-jie-gou",
+      "title": "上位机协议、PID 分配表与序列化数据结构",
+      "file": "27-shang-wei-ji-xie-yi-pid-fen-pei-biao-yu-xu-lie-hua-shu-ju-jie-gou.md",
+      "section": "深入解析",
+      "group": "模块与基础设施",
+      "level": "Advanced"
+    },
+    {
+      "slug": "28-shi-jue-tong-xin-xie-yi-shuang-crc-xiao-yan-yu-chi-xian-hui-fu-ji-zhi",
+      "title": "视觉通信协议、双 CRC 校验与离线恢复机制",
+      "file": "28-shi-jue-tong-xin-xie-yi-shuang-crc-xiao-yan-yu-chi-xian-hui-fu-ji-zhi.md",
+      "section": "深入解析",
+      "group": "模块与基础设施",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "29-wei-xin-ji-qi-ren-ding-zhi-can-shu-mo-shi-yu-kong-zhi-shu-ju",
+      "title": "为新机器人定制参数、模式与控制数据",
+      "file": "29-wei-xin-ji-qi-ren-ding-zhi-can-shu-mo-shi-yu-kong-zhi-shu-ju.md",
+      "section": "深入解析",
+      "group": "扩展与维护",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "30-xin-zeng-ying-yong-zhu-ti-huo-chuan-shu-tong-dao-de-kuo-zhan-bu-zou",
+      "title": "新增应用、主题或传输通道的扩展步骤",
+      "file": "30-xin-zeng-ying-yong-zhu-ti-huo-chuan-shu-tong-dao-de-kuo-zhan-bu-zou.md",
+      "section": "深入解析",
+      "group": "扩展与维护",
+      "level": "Advanced"
+    },
+    {
+      "slug": "31-diao-shi-ri-zhi-gu-zhang-jian-ce-yu-jian-kang-zhuang-tai-zhi-shi",
+      "title": "调试、日志、故障检测与健康状态指示",
+      "file": "31-diao-shi-ri-zhi-gu-zhang-jian-ce-yu-jian-kang-zhuang-tai-zhi-shi.md",
+      "section": "深入解析",
+      "group": "扩展与维护",
+      "level": "Intermediate"
+    }
+  ]
+}
