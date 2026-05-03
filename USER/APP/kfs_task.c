@@ -729,7 +729,7 @@ void KfsTask(void)
         /* 先开真空泵，再检查是否吸附成功 */
         if (s_kfsStateEntered == 0U)
         {
-            // VacuumPumpOn();
+            VacuumPumpOn();
             s_kfsStateEntered = 1U;
             s_kfsStateEntryTick = xTaskGetTickCount();
             break;
@@ -737,15 +737,15 @@ void KfsTask(void)
 
         if (KfsTaskDelayElapsed(s_kfsStateEntryTick, KFS_VACUUM_TEST_DELAY_MS) != 0U)
         {
-            // if (VacuumPumpGetState() != 0U)
-            // {
-            KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_HOME);
-            // }
-            // else
-            // {
-            //     VacuumPumpOff();
-            //     KfsTaskSetState(KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT);
-            // }
+            if (VacuumPumpGetState() != 0U)
+            {
+                KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_HOME);
+            }
+            else
+            {
+                VacuumPumpOff();
+                KfsTaskSetState(KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT);
+            }
         }
         break;
 
@@ -785,7 +785,7 @@ void KfsTask(void)
         /* 关闭真空泵释放KFS，第一抓之后还需要恢复姿态 */
         if (s_kfsStateEntered == 0U)
         {
-            // VacuumPumpOff();
+            VacuumPumpOff();
             s_kfsStateEntered = 1U;
             s_kfsStateEntryTick = xTaskGetTickCount();
             break;

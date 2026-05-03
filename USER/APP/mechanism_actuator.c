@@ -14,26 +14,21 @@
 
 #include "mechanism_actuator.h"
 
-#include "vacuum_pump_motor.h"
+#include "main.h"
 
 static uint8_t s_vacuum_pump_state = 0U;
 
 void ActuatorInit(void)
 {
-    VacuumPumpMotorInit();
     VacuumPumpOff();
 }
 
 void VacuumPumpSet(uint8_t enable)
 {
-    VacuumPumpMotorSetEnable(enable);
-    s_vacuum_pump_state = (enable != 0U) ? 1U : 0U;
-}
+    GPIO_PinState pin_state = (enable != 0U) ? GPIO_PIN_SET : GPIO_PIN_RESET;
 
-void VacuumPumpSetSpeedRpm(float target_rpm)
-{
-    VacuumPumpMotorSetSpeedRpm(target_rpm);
-    s_vacuum_pump_state = (target_rpm > 0.0f) ? 1U : 0U;
+    HAL_GPIO_WritePin(VACUUM_PUMP_RELAY_GPIO_Port, VACUUM_PUMP_RELAY_Pin, pin_state);
+    s_vacuum_pump_state = (enable != 0U) ? 1U : 0U;
 }
 
 void VacuumPumpOn(void)
@@ -48,7 +43,9 @@ void VacuumPumpOff(void)
 
 uint8_t VacuumPumpGetState(void)
 {
-    s_vacuum_pump_state = VacuumPumpMotorGetState();
+    GPIO_PinState pin_state = HAL_GPIO_ReadPin(VACUUM_PUMP_RELAY_GPIO_Port, VACUUM_PUMP_RELAY_Pin);
+
+    s_vacuum_pump_state = (pin_state == GPIO_PIN_SET) ? 1U : 0U;
     return s_vacuum_pump_state;
 }
 

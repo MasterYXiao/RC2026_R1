@@ -32,8 +32,6 @@ void ActuatorInit(void);
  */
 void VacuumPumpSet(uint8_t enable);
 
-void VacuumPumpSetSpeedRpm(float target_rpm);
-
 /**
  * @brief 打开真空泵
  */
