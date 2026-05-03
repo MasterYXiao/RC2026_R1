@@ -38,6 +38,8 @@
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD        0.02f
 #define KFS_ROTATE_SYNC_TOL_RAD             0.08f
 #define KFS_FIRST_PICK_TEST_MODE            1U
+#define KFS_SECOND_PICK_TEST_MODE           1U
+#define KFS_SECOND_PICK_TEST_DELAY_MS       2000U
 #define KFS_TEST_STEP_DELAY_MS              1000U
 #define KFS_VACUUM_TEST_DELAY_MS            3000U
 
@@ -249,7 +251,17 @@ static void KfsTaskStartJob(KfsPickJob_e job)
 {
     s_kfsTaskActive = 1U;
     s_kfsCurrentJob = job;
-    KfsTaskSetState(KFS_STATE_MOVE_GANTRY_TO_END);
+    s_kfsIdleEntryTick = 0U;
+
+    /* 第二抓复用第一抓结束姿态，直接等待真空许可 */
+    if (job == KFS_PICK_JOB_SECOND)
+    {
+        KfsTaskSetState(KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT);
+    }
+    else
+    {
+        KfsTaskSetState(KFS_STATE_MOVE_GANTRY_TO_END);
+    }
 
     if (job == KFS_PICK_JOB_FIRST)
     {
@@ -630,7 +642,22 @@ void KfsTask(void)
                 KfsTaskStartJob(KFS_PICK_JOB_FIRST);
             }
         }
-        /* 第二抓始终保留信号量触发，不参与自动测试 */
+        /* 第二抓测试模式下，第一抓完成后延时自动启动 */
+        else if (((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PICK_FIRST_KFS_DONE) &&
+                 (KFS_SECOND_PICK_TEST_MODE != 0U))
+        {
+            if (s_kfsIdleEntryTick == 0U)
+            {
+                s_kfsIdleEntryTick = xTaskGetTickCount();
+                return;
+            }
+
+            if (KfsTaskDelayElapsed(s_kfsIdleEntryTick, KFS_SECOND_PICK_TEST_DELAY_MS) != 0U)
+            {
+                KfsTaskStartJob(KFS_PICK_JOB_SECOND);
+            }
+        }
+        /* 正常模式下，第二抓仍由启动信号量触发 */
         else if (((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PICK_FIRST_KFS_DONE) &&
                  (KfsTaskHasPermit(s_kfsPickSecondStartSemaphore) != 0U))
         {
@@ -674,9 +701,11 @@ void KfsTask(void)
         break;
 
     case KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT:
-        /* 第一抓测试模式下自动放行，其余情况仍然等待真空许可 */
-        if ((KFS_FIRST_PICK_TEST_MODE != 0U) &&
-            (s_kfsCurrentJob == KFS_PICK_JOB_FIRST))
+        /* 抓取测试模式下自动延时放行真空许可 */
+        if (((KFS_FIRST_PICK_TEST_MODE != 0U) &&
+             (s_kfsCurrentJob == KFS_PICK_JOB_FIRST)) ||
+            ((KFS_SECOND_PICK_TEST_MODE != 0U) &&
+             (s_kfsCurrentJob == KFS_PICK_JOB_SECOND)))
         {
             if ((s_kfsStateEntered == 0U) || (s_kfsStateEntryTick == 0U))
             {
