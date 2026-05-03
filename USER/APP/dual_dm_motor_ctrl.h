@@ -30,10 +30,6 @@ extern "C" {
 #define DUAL_DM_MOTOR_MASTER_ID_B            0x12U
 #define DUAL_DM_MOTOR_BOOT_POS_A_RAD         (-1.517f)
 #define DUAL_DM_MOTOR_BOOT_POS_B_RAD         (1.258f)
-#define DUAL_DM_MOTOR_INIT_POS_A_RAD         (-1.5f)
-#define DUAL_DM_MOTOR_INIT_POS_B_RAD         (1.3f)
-#define DUAL_DM_MOTOR_END_POS_A_RAD          (1.6f)
-#define DUAL_DM_MOTOR_END_POS_B_RAD          (-1.8f)
 #define DUAL_DM_MOTOR_DEFAULT_VEL_RADPS      (1.0f)
 
 typedef struct
@@ -53,8 +49,6 @@ void DualDMMotorCtrlEnable(void);
 void DualDMMotorCtrlDisable(void);
 
 void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad, float motor_b_pos_rad, float vel_radps);
-void DualDMMotorCtrlGotoInitPos(float vel_radps);
-void DualDMMotorCtrlGotoEndPos(float vel_radps);
 
 uint8_t DualDMMotorCtrlIsInitialized(void);
 uint8_t DualDMMotorCtrlAnyOnline(void);

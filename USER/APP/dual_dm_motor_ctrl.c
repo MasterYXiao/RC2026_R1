@@ -260,20 +260,6 @@ void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad, float motor_b_pos_rad, flo
     DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_B, motor_b_pos_rad, vel_radps);
 }
 
-void DualDMMotorCtrlGotoInitPos(float vel_radps)
-{
-    DualDMMotorCtrlSetDualPos(DUAL_DM_MOTOR_INIT_POS_A_RAD,
-                              DUAL_DM_MOTOR_INIT_POS_B_RAD,
-                              vel_radps);
-}
-
-void DualDMMotorCtrlGotoEndPos(float vel_radps)
-{
-    DualDMMotorCtrlSetDualPos(DUAL_DM_MOTOR_END_POS_A_RAD,
-                              DUAL_DM_MOTOR_END_POS_B_RAD,
-                              vel_radps);
-}
-
 uint8_t DualDMMotorCtrlIsInitialized(void)
 {
     return s_dualDmMotorInited;

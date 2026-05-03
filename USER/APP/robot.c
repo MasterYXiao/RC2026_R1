@@ -183,7 +183,6 @@ void RobotTask()
     //MechanismMotorSetGantryPositionRad(MECHANISM_GANTRY_POS_MAX_RAD);
     //MechanismMotorSetRotateAngleRad(1.5f);
     KfsTask();
-    //DualDMMotorCtrlGotoEndPos(1.0f);
 #endif
     //
     DebugFaultTask();

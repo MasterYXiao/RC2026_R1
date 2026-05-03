@@ -24,15 +24,17 @@
 
 /*============================== 宏定义 ===============================*/
 
-#define KFS_ROTATE_TARGET_RAD               1.6f
-#define KFS_ROTATE_RESTORE_RAD              0.0f
 #define KFS_ROTATE_CMD_VEL_RADPS            1.0f
-//龙门
+#define KFS_ROTATE_END_POS_A_RAD            1.6f
+#define KFS_ROTATE_END_POS_B_RAD            (-1.8f)
+#define KFS_ROTATE_INIT_POS_A_RAD           (-1.5f)
+#define KFS_ROTATE_INIT_POS_B_RAD           1.3f
+/* 龙门到位阈值 */
 #define KFS_GANTRY_ARRIVE_OFFSET_RAD        0.7f
 #define KFS_GANTRY_SYNC_TOL_RAD             0.5f
-//伸缩机构
+/* 伸缩到位阈值 */
 #define KFS_TELESCOPE_ARRIVE_OFFSET_RAD     0.7f
-//机械臂
+/* 双 DM 旋转到位阈值 */
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD        0.02f
 #define KFS_ROTATE_SYNC_TOL_RAD             0.08f
 #define KFS_FIRST_PICK_TEST_MODE            1U
@@ -102,7 +104,6 @@ static uint8_t KfsTaskCanTriggerVacuumPermit(void);
 static float KfsTaskResolveGantryPosRad(const MechanismMotorState_t *state, float zero_rad, float dir_sign);
 static uint8_t KfsTaskIsGantryAtTarget(float target_rad);
 static uint8_t KfsTaskIsTelescopeAtTarget(float target_rad);
-static uint8_t KfsTaskIsRotateAtTarget(float target_rad);
 static uint8_t KfsTaskDelayElapsed(TickType_t start_tick, uint32_t delay_ms);
 static void KfsTaskFinishCurrentJob(void);
 static void KfsTaskAbortCurrentJob(void);
@@ -441,22 +442,10 @@ static uint8_t KfsTaskIsTelescopeAtTarget(float target_rad)
 }
 
 /**
- * @brief   判断旋转机构是否到位
- * @param   target_rad: 目标角度
- * @retval  1-到位 0-未到位
- * @note    同时检查平均角度与双电机同步误差
- */
-static uint8_t KfsTaskIsRotateAtTarget(float target_rad)
-{
-    (void)target_rad;
-    return DualDMMotorCtrlIsTargetReached(KFS_ROTATE_ARRIVE_OFFSET_RAD);
-}
-
-/**
- * @brief   判断延时是否已经结束
- * @param   start_tick: 起始tick
- * @param   delay_ms: 延时时间，单位ms
- * @retval  1-已结束 0-未结束
+ * @brief   判断延时是否到达
+ * @param   start_tick: 起始 tick
+ * @param   delay_ms: 延时时间，单位 ms
+ * @retval  1-到时 0-未到时
  */
 static uint8_t KfsTaskDelayElapsed(TickType_t start_tick, uint32_t delay_ms)
 {
@@ -746,17 +735,21 @@ void KfsTask(void)
 
     case KFS_STATE_MOVE_ROTATE_TO_PI:
         /* 机械臂旋转到放置角度 */
-        DualDMMotorCtrlGotoEndPos(KFS_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
+                                  KFS_ROTATE_END_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         KfsTaskSetState(KFS_STATE_WAIT_ROTATE_TO_PI);
         break;
 
     case KFS_STATE_WAIT_ROTATE_TO_PI:
-        if (KfsTaskIsRotateAtTarget(KFS_ROTATE_TARGET_RAD) != 0U)
+        if (DualDMMotorCtrlIsTargetReached(KFS_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsTaskSetState(KFS_STATE_RELEASE_KFS);
             break;
         }
-        DualDMMotorCtrlGotoEndPos(KFS_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
+                                  KFS_ROTATE_END_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         break;
 
     case KFS_STATE_RELEASE_KFS:
@@ -785,18 +778,21 @@ void KfsTask(void)
         break;
 
     case KFS_STATE_MOVE_ROTATE_TO_HOME:
-        /* 第一抓完成后恢复到0度位置 */
-        DualDMMotorCtrlGotoInitPos(KFS_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
+                                  KFS_ROTATE_INIT_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         KfsTaskSetState(KFS_STATE_WAIT_ROTATE_TO_HOME);
         break;
 
     case KFS_STATE_WAIT_ROTATE_TO_HOME:
-        if (KfsTaskIsRotateAtTarget(KFS_ROTATE_RESTORE_RAD) != 0U)
+        if (DualDMMotorCtrlIsTargetReached(KFS_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_END_RESTORE);
             break;
         }
-        DualDMMotorCtrlGotoInitPos(KFS_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
+                                  KFS_ROTATE_INIT_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         break;
 
     case KFS_STATE_MOVE_TELESCOPE_TO_END_RESTORE:
