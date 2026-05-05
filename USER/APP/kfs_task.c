@@ -25,22 +25,23 @@
 /*============================== 宏定义 ===============================*/
 
 #define KFS_ROTATE_CMD_VEL_RADPS            1.0f
-#define KFS_ROTATE_END_POS_A_RAD            1.6f
-#define KFS_ROTATE_END_POS_B_RAD            (-1.8f)
+#define KFS_ROTATE_END_POS_A_RAD            1.7f
+#define KFS_ROTATE_END_POS_B_RAD            (-1.9f)
 #define KFS_ROTATE_INIT_POS_A_RAD           (-1.5f)
 #define KFS_ROTATE_INIT_POS_B_RAD           1.3f
 /* 龙门到位阈值 */
-#define KFS_GANTRY_ARRIVE_OFFSET_RAD        0.7f
+#define KFS_GANTRY_ARRIVE_OFFSET_RAD        0.5f
 #define KFS_GANTRY_SYNC_TOL_RAD             0.5f
 /* 伸缩到位阈值 */
-#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD     0.7f
+#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD     0.3f
 /* 双 DM 旋转到位阈值 */
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD        0.02f
 #define KFS_ROTATE_SYNC_TOL_RAD             0.08f
 #define KFS_FIRST_PICK_TEST_MODE            1U
 #define KFS_SECOND_PICK_TEST_MODE           1U
-#define KFS_SECOND_PICK_TEST_DELAY_MS       2000U
+#define KFS_SECOND_PICK_TEST_DELAY_MS       1000U
 #define KFS_TEST_STEP_DELAY_MS              1000U
+#define KFS_VACUUM_ATTACHED_TEST_DELAY_MS   2000U
 #define KFS_VACUUM_TEST_DELAY_MS            3000U
 
 /*============================ 类型定义 ==============================*/
@@ -59,8 +60,8 @@ typedef enum
     KFS_STATE_WAIT_GANTRY_TO_END,
     KFS_STATE_MOVE_TELESCOPE_TO_END,
     KFS_STATE_WAIT_TELESCOPE_TO_END,
-    KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT,
-    KFS_STATE_VACUUM_ON_AND_CHECK,
+    KFS_STATE_VACUUM_ON,
+    KFS_STATE_WAIT_VACUUM_ATTACHED,
     KFS_STATE_MOVE_TELESCOPE_TO_HOME,
     KFS_STATE_WAIT_TELESCOPE_TO_HOME,
     KFS_STATE_MOVE_ROTATE_TO_PI,
@@ -256,7 +257,7 @@ static void KfsTaskStartJob(KfsPickJob_e job)
     /* 第二抓复用第一抓结束姿态，直接等待真空许可 */
     if (job == KFS_PICK_JOB_SECOND)
     {
-        KfsTaskSetState(KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT);
+        KfsTaskSetState(KFS_STATE_VACUUM_ON);
     }
     else
     {
@@ -348,7 +349,7 @@ static uint8_t KfsTaskCanTriggerVacuumPermit(void)
 
     if ((s_kfsTaskActive == 0U) ||
         (s_kfsCurrentJob == KFS_PICK_JOB_NONE) ||
-        (s_kfsState != KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT))
+        (s_kfsState != KFS_STATE_WAIT_VACUUM_ATTACHED))
     {
         return 0U;
     }
@@ -642,9 +643,8 @@ void KfsTask(void)
                 KfsTaskStartJob(KFS_PICK_JOB_FIRST);
             }
         }
-        /* 第二抓测试模式下，第一抓完成后延时自动启动 */
-        else if (((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PICK_FIRST_KFS_DONE) &&
-                 (KFS_SECOND_PICK_TEST_MODE != 0U))
+        /* 第一抓完成后延时自动启动第二抓 */
+        else if ((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PICK_FIRST_KFS_DONE)
         {
             if (s_kfsIdleEntryTick == 0U)
             {
@@ -656,12 +656,6 @@ void KfsTask(void)
             {
                 KfsTaskStartJob(KFS_PICK_JOB_SECOND);
             }
-        }
-        /* 正常模式下，第二抓仍由启动信号量触发 */
-        else if (((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PICK_FIRST_KFS_DONE) &&
-                 (KfsTaskHasPermit(s_kfsPickSecondStartSemaphore) != 0U))
-        {
-            KfsTaskStartJob(KFS_PICK_JOB_SECOND);
         }
         else
         {
@@ -696,56 +690,23 @@ void KfsTask(void)
     case KFS_STATE_WAIT_TELESCOPE_TO_END:
         if (KfsTaskIsTelescopeAtTarget(13.8f) != 0U)
         {
-            KfsTaskSetState(KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT);
+            KfsTaskSetState(KFS_STATE_VACUUM_ON);
         }
         break;
 
-    case KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT:
-        /* 抓取测试模式下自动延时放行真空许可 */
-        if (((KFS_FIRST_PICK_TEST_MODE != 0U) &&
-             (s_kfsCurrentJob == KFS_PICK_JOB_FIRST)) ||
-            ((KFS_SECOND_PICK_TEST_MODE != 0U) &&
-             (s_kfsCurrentJob == KFS_PICK_JOB_SECOND)))
-        {
-            if ((s_kfsStateEntered == 0U) || (s_kfsStateEntryTick == 0U))
-            {
-                s_kfsStateEntered = 1U;
-                s_kfsStateEntryTick = xTaskGetTickCount();
-                break;
-            }
-
-            if (KfsTaskDelayElapsed(s_kfsStateEntryTick, KFS_TEST_STEP_DELAY_MS) != 0U)
-            {
-                KfsTaskSetState(KFS_STATE_VACUUM_ON_AND_CHECK);
-            }
-        }
-        else if (xSemaphoreTake(s_kfsVacuumPermitSemaphore, 0U) == pdTRUE)
-        {
-            KfsTaskSetState(KFS_STATE_VACUUM_ON_AND_CHECK);
-        }
+    case KFS_STATE_VACUUM_ON:
+        /* 直接开启真空泵，并清空历史吸附确认信号 */
+        KfsTaskDrainSemaphore(s_kfsVacuumPermitSemaphore);
+        VacuumPumpOn();
+        KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
         break;
 
-    case KFS_STATE_VACUUM_ON_AND_CHECK:
-        /* 先开真空泵，再检查是否吸附成功 */
-        if (s_kfsStateEntered == 0U)
+    case KFS_STATE_WAIT_VACUUM_ATTACHED:
+        /* 等待外部确认KFS已经吸附 */
+        if ((xSemaphoreTake(s_kfsVacuumPermitSemaphore, 0U) == pdTRUE) ||
+            (KfsTaskDelayElapsed(s_kfsStateEntryTick, KFS_VACUUM_ATTACHED_TEST_DELAY_MS) != 0U))
         {
-            VacuumPumpOn();
-            s_kfsStateEntered = 1U;
-            s_kfsStateEntryTick = xTaskGetTickCount();
-            break;
-        }
-
-        if (KfsTaskDelayElapsed(s_kfsStateEntryTick, KFS_VACUUM_TEST_DELAY_MS) != 0U)
-        {
-            if (VacuumPumpGetState() != 0U)
-            {
-                KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_HOME);
-            }
-            else
-            {
-                VacuumPumpOff();
-                KfsTaskSetState(KFS_STATE_WAIT_MANUAL_VACUUM_PERMIT);
-            }
+            KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_HOME);
         }
         break;
 

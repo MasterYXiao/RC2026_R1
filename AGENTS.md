@@ -18,7 +18,7 @@ This repository is an STM32F407 firmware project for DJI C board, built with CMa
 - `CAN1`: `PD0/PD1`, `1 Mbps`
 - `CAN2`: `PB5/PB6`, `1 Mbps`
 - Board silk `UART2` -> `USART1 (PA9/PB7)`, `115200 8N1`, used for MCU-to-MCU communication
-- Board silk `UART1` -> `USART6 (PG14/PG9)`, `115200 8N1`, used for Saber / external serial IMU
+- Board silk `UART1` -> `USART6 (PG14/PG9)`, `115200 8N1`, used for KFS signal reception
 - PC communication: `USB_OTG_FS CDC`
 - Board IMU: `BMI088` on `SPI1`
 

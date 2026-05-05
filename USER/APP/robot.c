@@ -26,7 +26,9 @@
 #if defined(RSCF_C_PROJECT)
 #include "dual_dm_motor_ctrl.h"
 #include "mechanism_actuator.h"
+#include "kfs_place_task.h"
 #include "kfs_task.h"
+#include "kfs_uart_cmd.h"
 #include "mechanism_motor.h"
 #endif
 
@@ -93,9 +95,6 @@ void RobotInit()
     LedStatusInit();
 
     /* 相关传感器初始化 */
-    SaberInit();
-    LOGINFO("IMU Init Completed");
-
     SemaphoreInit();
     LOGINFO("Semaphore Init Completed");
 
@@ -109,9 +108,15 @@ void RobotInit()
 
     DualDMMotorCtrlInit();
     LOGINFO("Dual DM Motor Init Completed");
-
+    
+    //取KFS任务
     KfsTaskInit();
     LOGINFO("KFC Task Init Completed");
+    KfsPlaceTaskInit();
+    LOGINFO("KFS Place Task Init Completed");
+    //与下层通信
+    KfsUartCmdInit();
+    LOGINFO("KFS UART Cmd Init Completed");
 #endif
 
 #if !defined(RSCF_C_PROJECT)
@@ -182,7 +187,10 @@ void RobotTask()
     //VacuumPumpOn();
     //MechanismMotorSetGantryPositionRad(MECHANISM_GANTRY_POS_MAX_RAD);
     //MechanismMotorSetRotateAngleRad(1.5f);
+    KfsUartCmdProcess();
     KfsTask();
+    KfsPlaceTask();
+    //VacuumPumpOn();
 #endif
     //
     DebugFaultTask();

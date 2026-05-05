@@ -9,16 +9,16 @@
 - 电机总线：`CAN1` + `CAN2`，均为 `1 Mbps`
 - MCU 间通信：开发板丝印 `UART2`，实际为 `USART1`，`115200 8N1`
 - 上下位机通信：`USB OTG FS CDC`
-- 外部 IMU / Saber：开发板丝印 `UART1`，实际为 `USART6`，`115200 8N1`
+- KFS 信号口：开发板丝印 `UART1`，实际为 `USART6`，`115200 8N1`
 - 板载传感器：`BMI088`，`SPI1`
-- 已纳入中间层：`Motor`、`LED`、`buzzer`、`Saber`、`mcu_comm`
+- 已纳入中间层：`Motor`、`LED`、`buzzer`、`mcu_comm`
 
 ## C 板硬件映射
 
 | 功能 | 开发板接口 / STM32 实例 | 引脚 | 当前配置 | 说明 |
 |------|--------------------------|------|----------|------|
 | MCU 间通信 | 丝印 `UART2` / `USART1` | `PA9 TX` / `PB7 RX` | `115200 8N1` | C 板手册中该接口对应 `USART1` |
-| 外部串口 IMU | 丝印 `UART1` / `USART6` | `PG14 TX` / `PG9 RX` | `115200 8N1` | 当前用于 `Saber` |
+| KFS 信号口 | 丝印 `UART1` / `USART6` | `PG14 TX` / `PG9 RX` | `115200 8N1` | 接收 `RC0001R1` / `RC0002R1` |
 | 上下位机通信 | `USB_OTG_FS` | `PA11 DM` / `PA12 DP` | `CDC Device` | 与 PC 的主要通信链路 |
 | CAN 总线 1 | `CAN1` | `PD0 RX` / `PD1 TX` | `1 Mbps` | 电机总线 |
 | CAN 总线 2 | `CAN2` | `PB5 RX` / `PB6 TX` | `1 Mbps` | 电机总线 |
