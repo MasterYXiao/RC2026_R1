@@ -42,12 +42,6 @@ void VacuumPumpOn(void);
  */
 void VacuumPumpOff(void);
 
-/**
- * @brief 获取真空泵当前开关状态
- * @return 0 关闭，1 打开
- */
-uint8_t VacuumPumpGetState(void);
-
 #ifdef __cplusplus
 }
 #endif

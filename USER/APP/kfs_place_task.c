@@ -26,19 +26,9 @@
 
 /*============================== 宏定义 ================================*/
 
-#define KFS_PLACE_ROTATE_CMD_VEL_RADPS       1.0f
-#define KFS_PLACE_ROTATE_END_POS_A_RAD       1.7f
-#define KFS_PLACE_ROTATE_END_POS_B_RAD       (-1.9f)
-#define KFS_PLACE_ROTATE_INIT_POS_A_RAD      (-1.5f)
-#define KFS_PLACE_ROTATE_INIT_POS_B_RAD      1.3f
-#define KFS_PLACE_FIRST_TEST_MODE            1U
-#define KFS_PLACE_SECOND_TEST_MODE           1U
-#define KFS_PLACE_RELEASE_TEST_MODE          1U
-#define KFS_PLACE_TEST_SIGNAL_DELAY_MS       1000U
-#define KFS_PLACE_MID_ROTATE_DELAY_MS        2000U
-#define KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD 0.7f
-#define KFS_PLACE_ROTATE_ARRIVE_OFFSET_RAD   0.02f
-#define KFS_PLACE_TELESCOPE_MID_POS_RAD      2.8f
+
+
+
 
 /*============================ 类型定义 ==============================*/
 
@@ -632,21 +622,21 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_MOVE_ROTATE_TO_INIT:
-        DualDMMotorCtrlSetDualPos(KFS_PLACE_ROTATE_INIT_POS_A_RAD,
-                                  KFS_PLACE_ROTATE_INIT_POS_B_RAD,
-                                  KFS_PLACE_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
+                                  KFS_ROTATE_INIT_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_ROTATE_TO_INIT);
         break;
 
     case KFS_PLACE_STATE_WAIT_ROTATE_TO_INIT:
-        if (DualDMMotorCtrlIsTargetReached(KFS_PLACE_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
+        if (DualDMMotorCtrlIsTargetReached(KFS_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_TELESCOPE_TO_END);
             break;
         }
-        DualDMMotorCtrlSetDualPos(KFS_PLACE_ROTATE_INIT_POS_A_RAD,
-                                  KFS_PLACE_ROTATE_INIT_POS_B_RAD,
-                                  KFS_PLACE_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
+                                  KFS_ROTATE_INIT_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         break;
 
     case KFS_PLACE_STATE_MOVE_TELESCOPE_TO_END:
@@ -696,21 +686,21 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_MOVE_ROTATE_TO_END:
-        DualDMMotorCtrlSetDualPos(KFS_PLACE_ROTATE_END_POS_A_RAD,
-                                  KFS_PLACE_ROTATE_END_POS_B_RAD,
-                                  KFS_PLACE_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
+                                  KFS_ROTATE_END_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_ROTATE_TO_END);
         break;
 
     case KFS_PLACE_STATE_WAIT_ROTATE_TO_END:
-        if (DualDMMotorCtrlIsTargetReached(KFS_PLACE_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
+        if (DualDMMotorCtrlIsTargetReached(KFS_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_DONE);
             break;
         }
-        DualDMMotorCtrlSetDualPos(KFS_PLACE_ROTATE_END_POS_A_RAD,
-                                  KFS_PLACE_ROTATE_END_POS_B_RAD,
-                                  KFS_PLACE_ROTATE_CMD_VEL_RADPS);
+        DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
+                                  KFS_ROTATE_END_POS_B_RAD,
+                                  KFS_ROTATE_CMD_VEL_RADPS);
         break;
 
     case KFS_PLACE_STATE_DONE:

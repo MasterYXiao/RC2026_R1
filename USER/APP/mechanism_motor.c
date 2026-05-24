@@ -438,16 +438,6 @@ void MechanismMotorSetPositionRef(uint8_t motor_num, float position_rad)
     MechanismMotorApplyResolvedRef(resolved_index, position_rad);
 }
 
-void MechanismMotorSetTelescopeHome(void)
-{
-    MechanismMotorSetTelescopePositionRad(MECHANISM_TELESCOPE_HOME_POS_RAD);
-}
-
-void MechanismMotorSetTelescopeEnd(void)
-{
-    MechanismMotorSetTelescopePositionRad(MECHANISM_TELESCOPE_END_POS_RAD);
-}
-
 void MechanismMotorSetTelescopePositionRad(float position_rad)
 {
     s_telescopeTargetRad = MechanismMotorClamp(position_rad,
@@ -471,25 +461,6 @@ void MechanismMotorSetGantryPositionRad(float position_rad)
                                             MECHANISM_GANTRY_POS_MAX_RAD);
     s_gantryArmed = 1U;
     MechanismMotorUpdateGantryTargets();
-}
-
-void MechanismMotorStopAll(void)
-{
-    uint8_t i = 0U;
-
-    s_telescopeArmed = 0U;
-    s_gantryArmed = 0U;
-    s_gantryCmdVelRadps = 0.0f;
-    s_gantrySyncBlend = 0.0f;
-    s_gantryNeedReseed = 1U;
-
-    for (i = 0U; i < MECHANISM_DJI_2006_COUNT; ++i)
-    {
-        if (s_djiMotor[i] != NULL)
-        {
-            DJIMotorStop(s_djiMotor[i]);
-        }
-    }
 }
 
 void MechanismMotorPublishTick(void)
@@ -572,11 +543,6 @@ uint8_t MechanismMotorAllOnline(void)
     return (configured_count == online_count) ? 1U : 0U;
 }
 
-uint8_t MechanismMotorIsInitialized(void)
-{
-    return s_motorInited;
-}
-
 uint8_t MechanismMotorGetState(uint8_t motor_num, MechanismMotorState_t *state_out)
 {
     uint8_t resolved_index = 0U;
@@ -600,21 +566,6 @@ uint8_t MechanismMotorGetState(uint8_t motor_num, MechanismMotorState_t *state_o
     state_out->vel_radps = motor->fb.out.vel_radps;
     state_out->tor_nm = motor->fb.out.tor_nm;
     return 1U;
-}
-
-float MechanismMotorGetTelescopeTargetRad(void)
-{
-    return s_telescopeTargetRad;
-}
-
-float MechanismMotorGetGantryTargetPositionRad(void)
-{
-    return s_gantryTargetRad;
-}
-
-float MechanismMotorGetGantrySyncErrorRad(void)
-{
-    return s_gantrySyncErrorRad;
 }
 
 uint8_t MechanismMotorStartupReady(void)

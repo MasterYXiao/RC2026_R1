@@ -28,9 +28,7 @@ extern "C" {
 #define DUAL_DM_MOTOR_CAN_ID_B               0x02U
 #define DUAL_DM_MOTOR_MASTER_ID_A            0x11U
 #define DUAL_DM_MOTOR_MASTER_ID_B            0x12U
-#define DUAL_DM_MOTOR_BOOT_POS_A_RAD         (-1.517f)
-#define DUAL_DM_MOTOR_BOOT_POS_B_RAD         (1.258f)
-#define DUAL_DM_MOTOR_DEFAULT_VEL_RADPS      (1.0f)
+#define DUAL_DM_MOTOR_DEFAULT_VEL_RADPS      (0.5f)
 
 typedef struct
 {
@@ -45,18 +43,11 @@ void DualDMMotorCtrlInit(void);
 void DualDMMotorCtrlTick(void);
 void DualDMMotorCtrlPublishTick(void);
 
-void DualDMMotorCtrlEnable(void);
-void DualDMMotorCtrlDisable(void);
-
+void DualDMMotorCtrlSetSinglePos(uint8_t motor_index, float pos_rad, float vel_radps);
 void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad, float motor_b_pos_rad, float vel_radps);
 
-uint8_t DualDMMotorCtrlIsInitialized(void);
-uint8_t DualDMMotorCtrlAnyOnline(void);
 uint8_t DualDMMotorCtrlAllOnline(void);
 
-uint8_t DualDMMotorCtrlGetState(uint8_t motor_index, DualDMMotorState_t *state_out);
-uint8_t DualDMMotorCtrlIsMotorATargetReached(float pos_tol_rad);
-uint8_t DualDMMotorCtrlIsMotorBTargetReached(float pos_tol_rad);
 uint8_t DualDMMotorCtrlIsTargetReached(float pos_tol_rad);
 
 #ifdef __cplusplus

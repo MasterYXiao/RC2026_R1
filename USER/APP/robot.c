@@ -51,6 +51,7 @@
 static uint8_t s_robot_inited = 0U;
 static uint32_t s_robot_task_start_ms = 0U;
 SemaphoreHandle_t xCommDataAvailableSemaphore = NULL;
+volatile uint32_t g_robot_init_stage = 0U;
 
 #define ROBOT_KFS_START_DELAY_MS            2000U
 
@@ -74,6 +75,7 @@ void SemaphoreInit(void)
 
 void RobotInit()
 {
+    g_robot_init_stage = 1U;
     if (s_robot_inited != 0U)
     {
         LOGWARNING("Robot Init already completed, skip re-entry");
@@ -84,38 +86,48 @@ void RobotInit()
     // 请不要在初始化过程中使用中断和延时函数！
     // 若必须,则只允许使用DWT_Delay()
     __disable_irq();
+    g_robot_init_stage = 2U;
 
     LOGINFO("Robot Init Started");
 
     // 板级初始化（时钟/外设/通信等）
     BSPInit();
+    g_robot_init_stage = 3U;
     LOGINFO("BSP Init Completed");
 
     /* 初始化板载 LED 状态灯控制器 */
     LedStatusInit();
+    g_robot_init_stage = 4U;
 
     /* 相关传感器初始化 */
     SemaphoreInit();
+    g_robot_init_stage = 5U;
     LOGINFO("Semaphore Init Completed");
 
 #if defined(RSCF_C_PROJECT)
     ActuatorInit();
+    g_robot_init_stage = 6U;
     LOGINFO("Mechanism Actuator Init Completed");
 
     MechanismMotorInit();
+    g_robot_init_stage = 7U;
     LedStatusSetHealthy(LED_STATUS_CHASSIS, 0U);
     LOGINFO("Mechanism Motor Init Completed");
 
     DualDMMotorCtrlInit();
+    g_robot_init_stage = 8U;
     LOGINFO("Dual DM Motor Init Completed");
     
     //取KFS任务
     KfsTaskInit();
+    g_robot_init_stage = 9U;
     LOGINFO("KFC Task Init Completed");
     KfsPlaceTaskInit();
+    g_robot_init_stage = 10U;
     LOGINFO("KFS Place Task Init Completed");
     //与下层通信
     KfsUartCmdInit();
+    g_robot_init_stage = 11U;
     LOGINFO("KFS UART Cmd Init Completed");
 #endif
 
@@ -124,6 +136,7 @@ void RobotInit()
 #endif
 
     DebugFaultInit();
+    g_robot_init_stage = 12U;
 
 #if !defined(RSCF_C_PROJECT) && (defined(ONE_BOARD) || defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD))
     /* 控制面命令/状态业务挂接初始化 */
@@ -141,6 +154,7 @@ void RobotInit()
 
     // 创建基础任务（INS/电机/守护/核心控制/UI）
     OSTaskInit();
+    g_robot_init_stage = 13U;
 
     // 初始化USB通信接口
     if (!RobotInterfaceInit())
@@ -148,6 +162,7 @@ void RobotInit()
         LOGBOOTERROR("[FATAL] RobotInterfaceInit failed!");
         Error_Handler();
     }
+    g_robot_init_stage = 14U;
 
     /* 启动路径全部完成后，点亮启动状态灯 */
     LedStatusSetHealthy(LED_STATUS_BOOT, 1U);
@@ -155,6 +170,7 @@ void RobotInit()
     // 初始化完成，开启中断，进入正常任务调度
     __enable_irq();
     s_robot_inited = 1U;
+    g_robot_init_stage = 15U;
 
     LOGINFO("Robot Init Completed");
 }
@@ -179,18 +195,16 @@ void RobotTask()
 #if defined(RSCF_C_PROJECT)
     MechanismMotorControlTick();
     DualDMMotorCtrlTick();
-    // if ((uint32_t)(DWT_GetTimeline_ms() - s_robot_task_start_ms) >= ROBOT_KFS_START_DELAY_MS)
-    // {
-    //     KfsTask();
-    // }
-    //KfsTask();
-    //VacuumPumpOn();
-    //MechanismMotorSetGantryPositionRad(MECHANISM_GANTRY_POS_MAX_RAD);
-    //MechanismMotorSetRotateAngleRad(1.5f);
+
+
     KfsUartCmdProcess();
     KfsTask();
     KfsPlaceTask();
+
+
     //VacuumPumpOn();
+    //DualDMMotorCtrlSetSinglePos(DUAL_DM_MOTOR_INDEX_A, 1.0f, 0.2f);
+
 #endif
     //
     DebugFaultTask();

@@ -24,25 +24,12 @@
 
 /*============================== 宏定义 ===============================*/
 
-#define KFS_ROTATE_CMD_VEL_RADPS            1.0f
-#define KFS_ROTATE_END_POS_A_RAD            1.7f
-#define KFS_ROTATE_END_POS_B_RAD            (-1.9f)
-#define KFS_ROTATE_INIT_POS_A_RAD           (-1.5f)
-#define KFS_ROTATE_INIT_POS_B_RAD           1.3f
+
+
+
 /* 龙门到位阈值 */
-#define KFS_GANTRY_ARRIVE_OFFSET_RAD        0.5f
-#define KFS_GANTRY_SYNC_TOL_RAD             0.5f
 /* 伸缩到位阈值 */
-#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD     0.3f
 /* 双 DM 旋转到位阈值 */
-#define KFS_ROTATE_ARRIVE_OFFSET_RAD        0.02f
-#define KFS_ROTATE_SYNC_TOL_RAD             0.08f
-#define KFS_FIRST_PICK_TEST_MODE            1U
-#define KFS_SECOND_PICK_TEST_MODE           1U
-#define KFS_SECOND_PICK_TEST_DELAY_MS       1000U
-#define KFS_TEST_STEP_DELAY_MS              1000U
-#define KFS_VACUUM_ATTACHED_TEST_DELAY_MS   2000U
-#define KFS_VACUUM_TEST_DELAY_MS            3000U
 
 /*============================ 类型定义 ==============================*/
 
@@ -688,7 +675,7 @@ void KfsTask(void)
         break;
 
     case KFS_STATE_WAIT_TELESCOPE_TO_END:
-        if (KfsTaskIsTelescopeAtTarget(13.8f) != 0U)
+        if (KfsTaskIsTelescopeAtTarget(MECHANISM_TELESCOPE_MAX_POS_RAD) != 0U)
         {
             KfsTaskSetState(KFS_STATE_VACUUM_ON);
         }

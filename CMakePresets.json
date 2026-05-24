@@ -9,10 +9,10 @@
       "toolchainFile": "${sourceDir}/cmake/gcc-arm-none-eabi.cmake",
       "cacheVariables": {},
       "environment": {
-        "GCC_ARM_PATH": "D:/robot/software/STM32CubeCLT_1.19.0/GNU-tools-for-STM32/bin",
-        "GNU_TOOLS_FOR_STM32": "D:/robot/software/STM32CubeCLT_1.19.0/GNU-tools-for-STM32",
-        "CMAKE_MAKE_PROGRAM": "D:/robot/software/STM32CubeCLT_1.19.0/Ninja/bin/ninja.exe",
-        "PATH": "D:/robot/software/STM32CubeCLT_1.19.0/CMake/bin;D:/robot/software/STM32CubeCLT_1.19.0/Ninja/bin;D:/robot/software/STM32CubeCLT_1.19.0/GNU-tools-for-STM32/bin;D:/robot/software/jlink_864/JLink_V864;$penv{PATH}"
+        "GCC_ARM_PATH": "D:/robot/software/stm32cubecli/STM32CubeCLT_1.19.0/GNU-tools-for-STM32/bin",
+        "GNU_TOOLS_FOR_STM32": "D:/robot/software/stm32cubecli/STM32CubeCLT_1.19.0/GNU-tools-for-STM32",
+        "CMAKE_MAKE_PROGRAM": "D:/robot/software/stm32cubecli/STM32CubeCLT_1.19.0/Ninja/bin/ninja.exe",
+        "PATH": "D:/robot/software/stm32cubecli/STM32CubeCLT_1.19.0/CMake/bin;D:/robot/software/stm32cubecli/STM32CubeCLT_1.19.0/Ninja/bin;D:/robot/software/stm32cubecli/STM32CubeCLT_1.19.0/GNU-tools-for-STM32/bin;D:/robot/software/jlink_864/JLink_V864;$penv{PATH}"
       }
     },
     {

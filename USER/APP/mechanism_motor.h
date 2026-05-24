@@ -42,20 +42,13 @@ void MechanismMotorPublishTick(void);
 void MechanismMotorControlTick(void);
 
 void MechanismMotorSetPositionRef(uint8_t motor_num, float position_rad);
-void MechanismMotorSetTelescopeHome(void);
-void MechanismMotorSetTelescopeEnd(void);
 void MechanismMotorSetTelescopePositionRad(float position_rad);
 void MechanismMotorSetGantryPositionRad(float position_rad);
-void MechanismMotorStopAll(void);
 
 uint8_t MechanismMotorAnyOnline(void);
 uint8_t MechanismMotorAllOnline(void);
-uint8_t MechanismMotorIsInitialized(void);
 uint8_t MechanismMotorGetState(uint8_t motor_num, MechanismMotorState_t *state_out);
 
-float MechanismMotorGetTelescopeTargetRad(void);
-float MechanismMotorGetGantryTargetPositionRad(void);
-float MechanismMotorGetGantrySyncErrorRad(void);
 uint8_t MechanismMotorStartupReady(void);
 
 void MotorDataCallback(void* data);

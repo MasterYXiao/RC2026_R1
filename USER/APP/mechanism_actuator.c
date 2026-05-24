@@ -41,12 +41,4 @@ void VacuumPumpOff(void)
     VacuumPumpSet(0U);
 }
 
-uint8_t VacuumPumpGetState(void)
-{
-    GPIO_PinState pin_state = HAL_GPIO_ReadPin(VACUUM_PUMP_RELAY_GPIO_Port, VACUUM_PUMP_RELAY_Pin);
-
-    s_vacuum_pump_state = (pin_state == GPIO_PIN_SET) ? 1U : 0U;
-    return s_vacuum_pump_state;
-}
-
 /******************************** 文件结束 ************************************/

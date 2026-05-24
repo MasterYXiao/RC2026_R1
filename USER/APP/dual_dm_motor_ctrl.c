@@ -32,12 +32,6 @@ static float s_targetPosRad[DUAL_DM_MOTOR_COUNT] = {0.0f};
 static uint32_t s_enableRetryMs[DUAL_DM_MOTOR_COUNT] = {0U};
 static uint8_t s_dualDmMotorInited = 0U;
 
-static void DualDMMotorCtrlLoadBootTarget(void)
-{
-    s_targetPosRad[DUAL_DM_MOTOR_INDEX_A] = DUAL_DM_MOTOR_BOOT_POS_A_RAD;
-    s_targetPosRad[DUAL_DM_MOTOR_INDEX_B] = DUAL_DM_MOTOR_BOOT_POS_B_RAD;
-}
-
 static float DualDMMotorCtrlAbs(float value)
 {
     return (value >= 0.0f) ? value : -value;
@@ -119,6 +113,16 @@ static uint8_t DualDMMotorCtrlIsSingleTargetReached(uint8_t motor_index, float p
     return (DualDMMotorCtrlAbs(motor->measure.position - s_targetPosRad[motor_index]) <= pos_tol_rad) ? 1U : 0U;
 }
 
+void DualDMMotorCtrlSetSinglePos(uint8_t motor_index, float pos_rad, float vel_radps)
+{
+    if (s_dualDmMotorInited == 0U)
+    {
+        return;
+    }
+
+    DualDMMotorCtrlSetSingle(motor_index, pos_rad, vel_radps);
+}
+
 void DualDMMotorCtrlInit(void)
 {
     uint8_t i = 0U;
@@ -138,7 +142,6 @@ void DualDMMotorCtrlInit(void)
         return;
     }
 
-    DualDMMotorCtrlLoadBootTarget();
     memset(s_enableRetryMs, 0, sizeof(s_enableRetryMs));
 
     for (i = 0U; i < DUAL_DM_MOTOR_COUNT; ++i)
@@ -219,36 +222,6 @@ void DualDMMotorCtrlPublishTick(void)
     }
 }
 
-void DualDMMotorCtrlEnable(void)
-{
-    uint8_t i = 0U;
-
-    for (i = 0U; i < DUAL_DM_MOTOR_COUNT; ++i)
-    {
-        if (s_dmMotor[i] == NULL)
-        {
-            continue;
-        }
-
-        DMMotorDevEnable(s_dmMotor[i]);
-    }
-}
-
-void DualDMMotorCtrlDisable(void)
-{
-    uint8_t i = 0U;
-
-    for (i = 0U; i < DUAL_DM_MOTOR_COUNT; ++i)
-    {
-        if (s_dmMotor[i] == NULL)
-        {
-            continue;
-        }
-
-        DMMotorDevStop(s_dmMotor[i]);
-    }
-}
-
 void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad, float motor_b_pos_rad, float vel_radps)
 {
     if (s_dualDmMotorInited == 0U)
@@ -258,26 +231,6 @@ void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad, float motor_b_pos_rad, flo
 
     DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_A, motor_a_pos_rad, vel_radps);
     DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_B, motor_b_pos_rad, vel_radps);
-}
-
-uint8_t DualDMMotorCtrlIsInitialized(void)
-{
-    return s_dualDmMotorInited;
-}
-
-uint8_t DualDMMotorCtrlAnyOnline(void)
-{
-    uint8_t i = 0U;
-
-    for (i = 0U; i < DUAL_DM_MOTOR_COUNT; ++i)
-    {
-        if (DualDMMotorCtrlIndexOnline(i) != 0U)
-        {
-            return 1U;
-        }
-    }
-
-    return 0U;
 }
 
 uint8_t DualDMMotorCtrlAllOnline(void)
@@ -300,44 +253,10 @@ uint8_t DualDMMotorCtrlAllOnline(void)
     return 1U;
 }
 
-uint8_t DualDMMotorCtrlGetState(uint8_t motor_index, DualDMMotorState_t *state_out)
-{
-    DMMotorDevInstance *motor = NULL;
-
-    if ((state_out == NULL) || (motor_index >= DUAL_DM_MOTOR_COUNT))
-    {
-        return 0U;
-    }
-
-    motor = s_dmMotor[motor_index];
-    if (motor == NULL)
-    {
-        return 0U;
-    }
-
-    memset(state_out, 0, sizeof(*state_out));
-    state_out->online = DualDMMotorCtrlIndexOnline(motor_index);
-    state_out->target_pos_rad = s_targetPosRad[motor_index];
-    state_out->pos_rad = motor->measure.position;
-    state_out->vel_radps = motor->measure.velocity;
-    state_out->tor_nm = motor->measure.torque;
-    return 1U;
-}
-
-uint8_t DualDMMotorCtrlIsMotorATargetReached(float pos_tol_rad)
-{
-    return DualDMMotorCtrlIsSingleTargetReached(DUAL_DM_MOTOR_INDEX_A, pos_tol_rad);
-}
-
-uint8_t DualDMMotorCtrlIsMotorBTargetReached(float pos_tol_rad)
-{
-    return DualDMMotorCtrlIsSingleTargetReached(DUAL_DM_MOTOR_INDEX_B, pos_tol_rad);
-}
-
 uint8_t DualDMMotorCtrlIsTargetReached(float pos_tol_rad)
 {
-    if ((DualDMMotorCtrlIsMotorATargetReached(pos_tol_rad) == 0U) ||
-        (DualDMMotorCtrlIsMotorBTargetReached(pos_tol_rad) == 0U))
+    if ((DualDMMotorCtrlIsSingleTargetReached(DUAL_DM_MOTOR_INDEX_A, pos_tol_rad) == 0U) ||
+        (DualDMMotorCtrlIsSingleTargetReached(DUAL_DM_MOTOR_INDEX_B, pos_tol_rad) == 0U))
     {
         return 0U;
     }

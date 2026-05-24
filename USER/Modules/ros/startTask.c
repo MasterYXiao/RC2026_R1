@@ -32,6 +32,7 @@ extern void MX_USB_DEVICE_Init(void);
 extern USBD_HandleTypeDef hUsbDeviceFS;
 volatile uint32_t g_rscf_c_bringup_phase = 0U;
 volatile uint32_t g_rscf_c_startup_stage = 0U;
+extern volatile uint32_t g_robot_init_stage;
 
 void StartDefaultTask(void *argument)
 {
@@ -108,7 +109,9 @@ void StartDefaultTask(void *argument)
     osDelay(10);
   }
 #else
+  g_rscf_c_startup_stage = 3U;
   RobotInit();
+  g_rscf_c_startup_stage = 4U;
 
   vTaskDelete(NULL);
   for (;;)

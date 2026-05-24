@@ -264,6 +264,7 @@ endif()
 
 find_program(STM32_PROGRAMMER_CLI NAMES STM32_Programmer_CLI STM32_Programmer_CLI.exe)
 find_program(ST_FLASH NAMES st-flash st-flash.exe)
+find_program(OPENOCD_EXE NAMES openocd openocd.exe)
 find_program(POWERSHELL_EXECUTABLE NAMES powershell pwsh)
 
 set(JLINK_EXE "" CACHE FILEPATH "Path to the J-Link Commander executable")
@@ -323,5 +324,26 @@ elseif (ST_FLASH)
 else ()
     add_custom_target(flash
             COMMAND ${CMAKE_COMMAND} -E echo "No STLink tool found. Install STM32CubeProgrammer or stlink."
+    )
+endif ()
+
+if (CMAKE_HOST_WIN32 AND POWERSHELL_EXECUTABLE AND OPENOCD_EXE)
+    add_custom_target(flash_openocd_daplink
+            DEPENDS ${CMAKE_PROJECT_NAME}
+            COMMAND ${POWERSHELL_EXECUTABLE}
+                    -ExecutionPolicy Bypass
+                    -File ${CMAKE_SOURCE_DIR}/scripts/flash_openocd_daplink.ps1
+                    -OpenOcdExe ${OPENOCD_EXE}
+                    -ConfigFile ${CMAKE_SOURCE_DIR}/daplink-stm32f4.cfg
+                    -HexFile ${PROJECT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex
+            VERBATIM
+    )
+elseif (CMAKE_HOST_WIN32 AND POWERSHELL_EXECUTABLE)
+    add_custom_target(flash_openocd_daplink
+            COMMAND ${CMAKE_COMMAND} -E echo "OpenOCD not found. Add it to PATH or install it."
+    )
+else ()
+    add_custom_target(flash_openocd_daplink
+            COMMAND ${CMAKE_COMMAND} -E echo "flash_openocd_daplink is only supported on Windows PowerShell in this repository."
     )
 endif ()
