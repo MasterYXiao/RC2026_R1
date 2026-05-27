@@ -26,7 +26,6 @@
 
 #if defined(RSCF_C_PROJECT)
 #include "dual_dm_motor_ctrl.h"
-#include "kfs_task.h"
 #include "mechanism_motor.h"
 #elif defined(ONE_BOARD) || defined(CHASSIS_BOARD)
 #include "chassis.h"
@@ -54,28 +53,6 @@ static uint32_t RobotInterfaceGetTickMs(void)
 #endif
 
 /********************************前向声明************************************/
-
-#if defined(RSCF_C_PROJECT)
-static uint8_t RobotInterfaceGetBits(const uint8_t *bytes, uint16_t bit_offset, uint8_t bit_width)
-{
-  uint8_t value = 0U;
-  uint8_t index = 0U;
-
-  if ((bytes == NULL) || (bit_width == 0U)) {
-    return 0U;
-  }
-
-  for (index = 0U; index < bit_width; ++index) {
-    uint16_t absolute_bit = (uint16_t)(bit_offset + index);
-    uint8_t byte_index = (uint8_t)(absolute_bit / 8U);
-    uint8_t inner_bit = (uint8_t)(absolute_bit % 8U);
-    uint8_t bit_value = (uint8_t)((bytes[byte_index] >> inner_bit) & 0x01U);
-    value = (uint8_t)(value | (uint8_t)(bit_value << index));
-  }
-
-  return value;
-}
-#endif
 
 void ChassisCtrlCallback(void* data);
 void MotorDataCallback(void* data);
@@ -401,50 +378,7 @@ __attribute__((weak)) void SystemCmdCallback(void* data) {
   const systemCmd_t* cmd = (const systemCmd_t*)data;
 
   /* USER CODE BEGIN SystemCmdCallback */
-#if defined(RSCF_C_PROJECT)
-  uint8_t action_id = 0U;
-  uint8_t action_cmd = 0U;
-  uint8_t action_param = 0U;
-
-  if (cmd == NULL) {
-    cmd = &g_system_cmd;
-  }
-
-  if (cmd == NULL) {
-    return;
-  }
-
-  action_id = RobotInterfaceGetBits(cmd->cmd_bytes, SYSTEM_CMD_ACTION_ID_OFFSET, SYSTEM_CMD_ACTION_ID_WIDTH);
-  action_cmd = RobotInterfaceGetBits(cmd->cmd_bytes, SYSTEM_CMD_ACTION_CMD_OFFSET, SYSTEM_CMD_ACTION_CMD_WIDTH);
-  action_param = RobotInterfaceGetBits(cmd->cmd_bytes, SYSTEM_CMD_ACTION_PARAM_OFFSET, SYSTEM_CMD_ACTION_PARAM_WIDTH);
-
-  if (action_cmd != (uint8_t)SYSTEM_CMD_ACTION_CMD_START) {
-    return;
-  }
-
-  if (action_id == (uint8_t)SYSTEM_CMD_ACTION_ID_ACQUIRE_KFS) {
-    if (g_kfsTaskFlowState == (uint8_t)KFS_TASK_FLOW_STATE_IDLE) {
-      if (KfsTaskTriggerStart() != 0U) {
-        LOGINFO("[ri] kfs first start accepted");
-      }
-    } else if (g_kfsTaskFlowState == (uint8_t)KFS_TASK_FLOW_STATE_PICK_FIRST_KFS_DONE) {
-      if (KfsTaskTriggerSecondStart() != 0U) {
-        LOGINFO("[ri] kfs second start accepted");
-      }
-    }
-    return;
-  }
-
-  if ((action_id == (uint8_t)SYSTEM_CMD_ACTION_ID_PLACE_KFS) &&
-      (action_param == (uint8_t)CONTROL_PLANE_PLACE_KFS_GOAL_OPEN_SUCTION)) {
-    if (KfsTaskTriggerVacuumPermit() != 0U) {
-      LOGINFO("[ri] kfs vacuum permit accepted");
-    }
-    return;
-  }
-#else
   (void)cmd;
-#endif
 
   /* USER CODE END SystemCmdCallback */
 }

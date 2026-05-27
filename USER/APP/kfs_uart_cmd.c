@@ -4,15 +4,19 @@
 
 *******************************************************************************
   File Name    : kfs_uart_cmd.c
-  Version      : V20260504.1
+  Version      : V20260527.1
   Author       : Codex
-  Created Date : 2026-05-04
-  Description  : USART1 KFS信号解析
-  Supplement   : 使用bsp_usart DMA+IDLE接收USART1数据，在任务上下文触发KFS流程
+  Created Date : 2026-05-27
+  Description  : USART1 KFS 命令解析
+  Supplement   : KFS_CTL 模式下使用 DMA+IDLE 接收串口命令并释放对应信号量
 
 *******************************************************************************/
 
 #include "kfs_uart_cmd.h"
+
+#include "kfs_cfg.h"
+
+#if KFS_CTL
 
 #include <string.h>
 
@@ -24,14 +28,6 @@
 #include "kfs_task.h"
 #include "usart.h"
 
-/*============================== 宏定义 ======================================*/
-
-#define KFS_UART_CMD_FRAME_LEN          8U
-#define KFS_UART_CMD_DMA_CHUNK_SIZE     32U
-#define KFS_UART_CMD_RX_RING_SIZE       64U
-
-/*============================ 全局变量定义 ==================================*/
-
 static USARTInstance *s_kfsUartCmdUsart = NULL;
 static uint8_t s_kfsUartCmdRxRing[KFS_UART_CMD_RX_RING_SIZE] = {0U};
 static volatile uint16_t s_kfsUartCmdRxHead = 0U;
@@ -41,8 +37,6 @@ static uint8_t s_kfsUartCmdWindow[KFS_UART_CMD_FRAME_LEN] = {0U};
 static uint8_t s_kfsUartCmdWindowLen = 0U;
 static uint8_t s_kfsUartCmdInited = 0U;
 
-/*========================== 静态函数声明 ====================================*/
-
 static void KfsUartCmdRxCallback(void *instance, uint8_t *data, uint16_t len);
 static void KfsUartCmdPushBytesFromISR(const uint8_t *data, uint16_t len);
 static uint8_t KfsUartCmdPopByte(uint8_t *data);
@@ -50,32 +44,15 @@ static void KfsUartCmdResetParser(void);
 static void KfsUartCmdCheckWindow(void);
 static void KfsUartCmdReportOverflow(void);
 
-/*========================== 静态函数实现 ====================================*/
-
-/**
- * @brief   USART1接收回调
- * @param   instance: 用户实例指针
- * @param   data: 接收数据
- * @param   len: 接收长度
- * @retval  无
- * @note    该函数在UART中断上下文调用，只缓存数据，不直接触发信号量
- */
 static void KfsUartCmdRxCallback(void *instance, uint8_t *data, uint16_t len)
 {
     (void)instance;
-
     KfsUartCmdPushBytesFromISR(data, len);
 }
 
-/**
- * @brief   从中断上下文写入接收环形缓冲
- * @param   data: 接收数据
- * @param   len: 接收长度
- * @retval  无
- */
 static void KfsUartCmdPushBytesFromISR(const uint8_t *data, uint16_t len)
 {
-    UBaseType_t irqState;
+    UBaseType_t irq_state;
     uint16_t index;
 
     if ((data == NULL) || (len == 0U))
@@ -83,31 +60,26 @@ static void KfsUartCmdPushBytesFromISR(const uint8_t *data, uint16_t len)
         return;
     }
 
-    irqState = taskENTER_CRITICAL_FROM_ISR();
+    irq_state = taskENTER_CRITICAL_FROM_ISR();
     for (index = 0U; index < len; ++index)
     {
-        uint16_t nextHead = (uint16_t)((s_kfsUartCmdRxHead + 1U) % KFS_UART_CMD_RX_RING_SIZE);
+        uint16_t next_head = (uint16_t)((s_kfsUartCmdRxHead + 1U) % KFS_UART_CMD_RX_RING_SIZE);
 
-        if (nextHead == s_kfsUartCmdRxTail)
+        if (next_head == s_kfsUartCmdRxTail)
         {
             s_kfsUartCmdOverflow = 1U;
             break;
         }
 
         s_kfsUartCmdRxRing[s_kfsUartCmdRxHead] = data[index];
-        s_kfsUartCmdRxHead = nextHead;
+        s_kfsUartCmdRxHead = next_head;
     }
-    taskEXIT_CRITICAL_FROM_ISR(irqState);
+    taskEXIT_CRITICAL_FROM_ISR(irq_state);
 }
 
-/**
- * @brief   从任务上下文读取一个接收字节
- * @param   data: 字节输出地址
- * @retval  1-读取成功 0-无数据
- */
 static uint8_t KfsUartCmdPopByte(uint8_t *data)
 {
-    uint8_t hasData = 0U;
+    uint8_t has_data = 0U;
 
     if (data == NULL)
     {
@@ -119,34 +91,31 @@ static uint8_t KfsUartCmdPopByte(uint8_t *data)
     {
         *data = s_kfsUartCmdRxRing[s_kfsUartCmdRxTail];
         s_kfsUartCmdRxTail = (uint16_t)((s_kfsUartCmdRxTail + 1U) % KFS_UART_CMD_RX_RING_SIZE);
-        hasData = 1U;
+        has_data = 1U;
     }
     taskEXIT_CRITICAL();
 
-    return hasData;
+    return has_data;
 }
 
-/**
- * @brief   复位滑窗解析状态
- * @retval  无
- */
 static void KfsUartCmdResetParser(void)
 {
     memset(s_kfsUartCmdWindow, 0, sizeof(s_kfsUartCmdWindow));
     s_kfsUartCmdWindowLen = 0U;
 }
 
-/**
- * @brief   检查当前8字节滑窗并触发KFS入口
- * @retval  无
- */
 static void KfsUartCmdCheckWindow(void)
 {
-    static const uint8_t kPickFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC001R1";
-    static const uint8_t kVacuumAttachedCmd[KFS_UART_CMD_FRAME_LEN] = "RCC002R1";
-    static const uint8_t kPlaceFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC011R1";
-    static const uint8_t kPlaceSecondKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC012R1";
-    static const uint8_t kPlaceReleaseKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC013R1";
+    static const uint8_t kPickFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_PICK_FIRST_STR;
+    static const uint8_t kVacuumPermitCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_VACUUM_PERMIT_STR;
+    static const uint8_t kPlaceFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_PLACE_FIRST_STR;
+    static const uint8_t kPlaceSecondKfsCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_PLACE_SECOND_STR;
+    static const uint8_t kPlaceReleaseKfsCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_PLACE_RELEASE_STR;
 
     if (s_kfsUartCmdWindowLen < KFS_UART_CMD_FRAME_LEN)
     {
@@ -157,25 +126,25 @@ static void KfsUartCmdCheckWindow(void)
     {
         if (KfsTaskTriggerStart() != 0U)
         {
-            LOGINFO("[kfs_uart] first kfs start signal accepted");
+            LOGINFO("[kfs_uart] pick first signal accepted");
         }
         else
         {
-            LOGWARNING("[kfs_uart] first kfs start signal ignored");
+            LOGWARNING("[kfs_uart] pick first signal ignored");
         }
         KfsUartCmdResetParser();
         return;
     }
 
-    if (memcmp(s_kfsUartCmdWindow, kVacuumAttachedCmd, KFS_UART_CMD_FRAME_LEN) == 0)
+    if (memcmp(s_kfsUartCmdWindow, kVacuumPermitCmd, KFS_UART_CMD_FRAME_LEN) == 0)
     {
         if (KfsTaskTriggerVacuumPermit() != 0U)
         {
-            LOGINFO("[kfs_uart] vacuum attached signal accepted");
+            LOGINFO("[kfs_uart] vacuum permit signal accepted");
         }
         else
         {
-            LOGWARNING("[kfs_uart] vacuum attached signal ignored");
+            LOGWARNING("[kfs_uart] vacuum permit signal ignored");
         }
         KfsUartCmdResetParser();
         return;
@@ -185,11 +154,11 @@ static void KfsUartCmdCheckWindow(void)
     {
         if (KfsPlaceTaskTriggerFirstStart() != 0U)
         {
-            LOGINFO("[kfs_uart] first kfs place signal accepted");
+            LOGINFO("[kfs_uart] place first signal accepted");
         }
         else
         {
-            LOGWARNING("[kfs_uart] first kfs place signal ignored");
+            LOGWARNING("[kfs_uart] place first signal ignored");
         }
         KfsUartCmdResetParser();
         return;
@@ -199,11 +168,11 @@ static void KfsUartCmdCheckWindow(void)
     {
         if (KfsPlaceTaskTriggerSecondStart() != 0U)
         {
-            LOGINFO("[kfs_uart] second kfs place signal accepted");
+            LOGINFO("[kfs_uart] place second signal accepted");
         }
         else
         {
-            LOGWARNING("[kfs_uart] second kfs place signal ignored");
+            LOGWARNING("[kfs_uart] place second signal ignored");
         }
         KfsUartCmdResetParser();
         return;
@@ -213,20 +182,16 @@ static void KfsUartCmdCheckWindow(void)
     {
         if (KfsPlaceTaskTriggerRelease() != 0U)
         {
-            LOGINFO("[kfs_uart] kfs place release signal accepted");
+            LOGINFO("[kfs_uart] place release signal accepted");
         }
         else
         {
-            LOGWARNING("[kfs_uart] kfs place release signal ignored");
+            LOGWARNING("[kfs_uart] place release signal ignored");
         }
         KfsUartCmdResetParser();
     }
 }
 
-/**
- * @brief   上报并清除接收溢出标志
- * @retval  无
- */
 static void KfsUartCmdReportOverflow(void)
 {
     uint8_t overflow = 0U;
@@ -242,13 +207,6 @@ static void KfsUartCmdReportOverflow(void)
     }
 }
 
-/*========================== 对外函数实现 ====================================*/
-
-/**
- * @brief   初始化USART1 KFS信号接收
- * @retval  无
- * @note    USART1必须已经由CubeMX配置RX DMA，否则不会注册接收回调
- */
 void KfsUartCmdInit(void)
 {
     USART_Init_Config_s config = {0};
@@ -285,14 +243,9 @@ void KfsUartCmdInit(void)
     LOGINFO("[kfs_uart] usart1 signal receiver ready");
 }
 
-/**
- * @brief   处理USART1 KFS信号
- * @retval  无
- * @note    在任务上下文周期调用，保证KFS信号量使用普通FreeRTOS API
- */
 void KfsUartCmdProcess(void)
 {
-    uint8_t data;
+    uint8_t data = 0U;
 
     if (s_kfsUartCmdInited == 0U)
     {
@@ -307,13 +260,6 @@ void KfsUartCmdProcess(void)
     KfsUartCmdReportOverflow();
 }
 
-/**
- * @brief   解算USART1接收数据
- * @param   data: 待解算数据
- * @param   len: 数据长度
- * @retval  无
- * @note    使用8字节滑窗匹配RC0001R1和RC0002R1，允许分包、粘包和CRLF尾随字节
- */
 void KfsUartCmdDecode(const uint8_t *data, uint16_t len)
 {
     uint16_t index;
@@ -341,5 +287,23 @@ void KfsUartCmdDecode(const uint8_t *data, uint16_t len)
         KfsUartCmdCheckWindow();
     }
 }
+
+#else
+
+void KfsUartCmdInit(void)
+{
+}
+
+void KfsUartCmdProcess(void)
+{
+}
+
+void KfsUartCmdDecode(const uint8_t *data, uint16_t len)
+{
+    (void)data;
+    (void)len;
+}
+
+#endif
 
 /******************************** END OF FILE *********************************/

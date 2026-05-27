@@ -4,11 +4,11 @@
 
 *******************************************************************************
   File Name    : kfs_place_task.c
-  Version      : V20260505.1
+  Version      : V20260527.1
   Author       : Codex
-  Created Date : 2026-05-05
-  Description  : KFS放置任务状态机
-  Supplement   : 复用抓取任务的机构目标值完成两次KFS放置
+  Created Date : 2026-05-27
+  Description  : KFS 放置任务状态机
+  Supplement   : 支持测试模式自动推进和串口控制模式释放信号量推进
 
 *******************************************************************************/
 
@@ -18,19 +18,13 @@
 #include "semphr.h"
 #include "bsp_log.h"
 #include "dual_dm_motor_ctrl.h"
-#include "kfs_task.h"
+#include "kfs_cfg.h"
+#include "kfs_common.h"
+#include "kfs_flow.h"
 #include "main.h"
 #include "mechanism_actuator.h"
 #include "mechanism_cfg.h"
 #include "mechanism_motor.h"
-
-/*============================== 宏定义 ================================*/
-
-
-
-
-
-/*============================ 类型定义 ==============================*/
 
 typedef enum
 {
@@ -61,8 +55,6 @@ typedef enum
     KFS_PLACE_STATE_DONE
 } KfsPlaceState_e;
 
-/*============================ 静态变量 ==============================*/
-
 static SemaphoreHandle_t s_kfsPlaceFirstStartSemaphore = NULL;
 static SemaphoreHandle_t s_kfsPlaceSecondStartSemaphore = NULL;
 static SemaphoreHandle_t s_kfsPlaceReleaseSemaphore = NULL;
@@ -73,87 +65,24 @@ static uint8_t s_kfsPlaceTaskActive = 0U;
 static TickType_t s_kfsPlaceIdleEntryTick = 0U;
 static TickType_t s_kfsPlaceStateEntryTick = 0U;
 
-/*========================== 静态函数声明 ============================*/
-
-static uint8_t KfsPlaceTaskHasPermit(SemaphoreHandle_t semaphore);
-static void KfsPlaceTaskConsumePermit(SemaphoreHandle_t semaphore);
-static void KfsPlaceTaskDrainSemaphore(SemaphoreHandle_t semaphore);
 static void KfsPlaceTaskSetState(KfsPlaceState_e next_state);
 static void KfsPlaceTaskResetRuntime(void);
 static void KfsPlaceTaskEnforceIsolation(void);
 static void KfsPlaceTaskStartJob(KfsPlaceJob_e job);
+#if KFS_CTL
 static uint8_t KfsPlaceTaskCanTriggerFirstStart(void);
 static uint8_t KfsPlaceTaskCanTriggerSecondStart(void);
 static uint8_t KfsPlaceTaskCanTriggerRelease(void);
-static uint8_t KfsPlaceTaskIsTelescopeAtTarget(float target_rad);
-static uint8_t KfsPlaceTaskDelayElapsed(TickType_t start_tick, uint32_t delay_ms);
+#endif
 static void KfsPlaceTaskFinishCurrentJob(void);
 static void KfsPlaceTaskAbortCurrentJob(void);
 
-/*========================== 静态函数实现 ============================*/
-
-/**
- * @brief   检查信号量是否已有许可
- * @param   semaphore: 二值信号量句柄
- * @retval  1-已有许可 0-无许可
- */
-static uint8_t KfsPlaceTaskHasPermit(SemaphoreHandle_t semaphore)
-{
-    if (semaphore == NULL)
-    {
-        return 0U;
-    }
-
-    return (uxSemaphoreGetCount(semaphore) > 0U) ? 1U : 0U;
-}
-
-/**
- * @brief   消耗一次信号量许可
- * @param   semaphore: 二值信号量句柄
- * @retval  无
- */
-static void KfsPlaceTaskConsumePermit(SemaphoreHandle_t semaphore)
-{
-    if (semaphore == NULL)
-    {
-        return;
-    }
-
-    (void)xSemaphoreTake(semaphore, 0U);
-}
-
-/**
- * @brief   清空信号量中残留许可
- * @param   semaphore: 二值信号量句柄
- * @retval  无
- */
-static void KfsPlaceTaskDrainSemaphore(SemaphoreHandle_t semaphore)
-{
-    if (semaphore == NULL)
-    {
-        return;
-    }
-
-    while (xSemaphoreTake(semaphore, 0U) == pdTRUE)
-    {
-    }
-}
-
-/**
- * @brief   切换放置任务状态
- * @param   next_state: 下一个状态
- * @retval  无
- */
 static void KfsPlaceTaskSetState(KfsPlaceState_e next_state)
 {
     s_kfsPlaceState = next_state;
     s_kfsPlaceStateEntryTick = xTaskGetTickCount();
 }
 
-/**
- * @brief   重置放置任务运行态
- * @retval  无
- */
 static void KfsPlaceTaskResetRuntime(void)
 {
     s_kfsPlaceTaskActive = 0U;
@@ -163,88 +92,75 @@ static void KfsPlaceTaskResetRuntime(void)
     s_kfsPlaceStateEntryTick = 0U;
 
     VacuumPumpOff();
-    KfsPlaceTaskDrainSemaphore(s_kfsPlaceReleaseSemaphore);
+    KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
 }
 
-/**
- * @brief   清理当前流程不允许的启动信号
- * @retval  无
- */
 static void KfsPlaceTaskEnforceIsolation(void)
 {
     if (s_kfsPlaceTaskActive != 0U)
     {
         if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_FIRST)
         {
-            KfsPlaceTaskDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
+            KfsCommonDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
         }
         else if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
         {
-            KfsPlaceTaskDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
+            KfsCommonDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
         }
 
         if (s_kfsPlaceState != KFS_PLACE_STATE_WAIT_RELEASE)
         {
-            KfsPlaceTaskDrainSemaphore(s_kfsPlaceReleaseSemaphore);
+            KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
         }
         return;
     }
 
-    switch ((KfsTaskFlowState_e)g_kfsTaskFlowState)
+    switch (KfsFlowGetState())
     {
-    case KFS_TASK_FLOW_STATE_PICK_SECOND_KFS_DONE:
-        KfsPlaceTaskDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
+    case KFS_FLOW_STATE_PICK_SECOND_DONE:
+        KfsCommonDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
         break;
 
-    case KFS_TASK_FLOW_STATE_PLACE_FIRST_KFS_DONE:
-        KfsPlaceTaskDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
+    case KFS_FLOW_STATE_PLACE_FIRST_DONE:
+        KfsCommonDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
         break;
 
     default:
-        KfsPlaceTaskDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
-        KfsPlaceTaskDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
+        KfsCommonDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
+        KfsCommonDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
         break;
     }
 
-    KfsPlaceTaskDrainSemaphore(s_kfsPlaceReleaseSemaphore);
+    KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
 }
 
-/**
- * @brief   启动一次KFS放置任务
- * @param   job: 放置任务编号
- * @retval  无
- */
 static void KfsPlaceTaskStartJob(KfsPlaceJob_e job)
 {
     s_kfsPlaceTaskActive = 1U;
     s_kfsPlaceCurrentJob = job;
     s_kfsPlaceIdleEntryTick = 0U;
-    KfsPlaceTaskDrainSemaphore(s_kfsPlaceReleaseSemaphore);
+    KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
     KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_ON);
 
     if (job == KFS_PLACE_JOB_FIRST)
     {
-        LOGINFO("[kfs_place] first kfs place task started");
+        LOGINFO("[kfs_place] first place task started");
     }
-    else if (job == KFS_PLACE_JOB_SECOND)
+    else
     {
-        LOGINFO("[kfs_place] second kfs place task started");
+        LOGINFO("[kfs_place] second place task started");
     }
 }
 
-/**
- * @brief   判断能否触发第一个KFS放置任务
- * @retval  1-允许触发 0-拒绝触发
- */
+#if KFS_CTL
 static uint8_t KfsPlaceTaskCanTriggerFirstStart(void)
 {
-    if ((s_kfsPlaceInited == 0U) ||
-        (s_kfsPlaceFirstStartSemaphore == NULL))
+    if ((s_kfsPlaceInited == 0U) || (s_kfsPlaceFirstStartSemaphore == NULL))
     {
         return 0U;
     }
 
-    if (g_kfsTaskFlowState != (uint8_t)KFS_TASK_FLOW_STATE_PICK_SECOND_KFS_DONE)
+    if (KfsFlowGetState() != KFS_FLOW_STATE_PICK_SECOND_DONE)
     {
         return 0U;
     }
@@ -254,7 +170,7 @@ static uint8_t KfsPlaceTaskCanTriggerFirstStart(void)
         return 0U;
     }
 
-    if (KfsPlaceTaskHasPermit(s_kfsPlaceFirstStartSemaphore) != 0U)
+    if (KfsCommonHasPermit(s_kfsPlaceFirstStartSemaphore) != 0U)
     {
         return 0U;
     }
@@ -262,19 +178,14 @@ static uint8_t KfsPlaceTaskCanTriggerFirstStart(void)
     return 1U;
 }
 
-/**
- * @brief   判断能否触发第二个KFS放置任务
- * @retval  1-允许触发 0-拒绝触发
- */
 static uint8_t KfsPlaceTaskCanTriggerSecondStart(void)
 {
-    if ((s_kfsPlaceInited == 0U) ||
-        (s_kfsPlaceSecondStartSemaphore == NULL))
+    if ((s_kfsPlaceInited == 0U) || (s_kfsPlaceSecondStartSemaphore == NULL))
     {
         return 0U;
     }
 
-    if (g_kfsTaskFlowState != (uint8_t)KFS_TASK_FLOW_STATE_PLACE_FIRST_KFS_DONE)
+    if (KfsFlowGetState() != KFS_FLOW_STATE_PLACE_FIRST_DONE)
     {
         return 0U;
     }
@@ -284,7 +195,7 @@ static uint8_t KfsPlaceTaskCanTriggerSecondStart(void)
         return 0U;
     }
 
-    if (KfsPlaceTaskHasPermit(s_kfsPlaceSecondStartSemaphore) != 0U)
+    if (KfsCommonHasPermit(s_kfsPlaceSecondStartSemaphore) != 0U)
     {
         return 0U;
     }
@@ -292,14 +203,9 @@ static uint8_t KfsPlaceTaskCanTriggerSecondStart(void)
     return 1U;
 }
 
-/**
- * @brief   判断能否触发当前KFS释放动作
- * @retval  1-允许触发 0-拒绝触发
- */
 static uint8_t KfsPlaceTaskCanTriggerRelease(void)
 {
-    if ((s_kfsPlaceInited == 0U) ||
-        (s_kfsPlaceReleaseSemaphore == NULL))
+    if ((s_kfsPlaceInited == 0U) || (s_kfsPlaceReleaseSemaphore == NULL))
     {
         return 0U;
     }
@@ -311,108 +217,54 @@ static uint8_t KfsPlaceTaskCanTriggerRelease(void)
         return 0U;
     }
 
-    if (KfsPlaceTaskHasPermit(s_kfsPlaceReleaseSemaphore) != 0U)
+    if (KfsCommonHasPermit(s_kfsPlaceReleaseSemaphore) != 0U)
     {
         return 0U;
     }
 
     return 1U;
 }
+#endif
 
-/**
- * @brief   判断伸缩机构是否到达目标位置
- * @param   target_rad: 目标位置
- * @retval  1-已到达 0-未到达
- */
-static uint8_t KfsPlaceTaskIsTelescopeAtTarget(float target_rad)
-{
-    MechanismMotorState_t telescope_state = {0};
-    float target_min_rad = target_rad - KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD;
-    float target_max_rad = target_rad + KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD;
-
-    if (MechanismMotorGetState(MECHANISM_TELESCOPE_MOTOR_INDEX, &telescope_state) == 0U)
-    {
-        return 0U;
-    }
-
-    if ((telescope_state.pos_rad >= target_min_rad) &&
-        (telescope_state.pos_rad <= target_max_rad))
-    {
-        return 1U;
-    }
-
-    return 0U;
-}
-
-/**
- * @brief   判断指定延时是否已经到达
- * @param   start_tick: 起始tick
- * @param   delay_ms: 延时时间
- * @retval  1-已到达 0-未到达
- */
-static uint8_t KfsPlaceTaskDelayElapsed(TickType_t start_tick, uint32_t delay_ms)
-{
-    if (start_tick == 0U)
-    {
-        return 0U;
-    }
-
-    return ((TickType_t)(xTaskGetTickCount() - start_tick) >= pdMS_TO_TICKS(delay_ms)) ? 1U : 0U;
-}
-
-/**
- * @brief   完成当前KFS放置任务
- * @retval  无
- */
 static void KfsPlaceTaskFinishCurrentJob(void)
 {
     KfsPlaceJob_e finished_job = s_kfsPlaceCurrentJob;
 
     if (finished_job == KFS_PLACE_JOB_FIRST)
     {
-        g_kfsTaskFlowState = (uint8_t)KFS_TASK_FLOW_STATE_PLACE_FIRST_KFS_DONE;
-        KfsPlaceTaskConsumePermit(s_kfsPlaceFirstStartSemaphore);
+        KfsFlowSetState(KFS_FLOW_STATE_PLACE_FIRST_DONE);
+        KfsCommonConsumePermit(s_kfsPlaceFirstStartSemaphore);
         KfsPlaceTaskResetRuntime();
-        LOGINFO("[kfs_place] first kfs place task completed");
+        LOGINFO("[kfs_place] first place task completed");
         return;
     }
 
     if (finished_job == KFS_PLACE_JOB_SECOND)
     {
-        g_kfsTaskFlowState = (uint8_t)KFS_TASK_FLOW_STATE_PLACE_SECOND_KFS_DONE;
-        KfsPlaceTaskConsumePermit(s_kfsPlaceSecondStartSemaphore);
+        KfsFlowSetState(KFS_FLOW_STATE_PLACE_SECOND_DONE);
+        KfsCommonConsumePermit(s_kfsPlaceSecondStartSemaphore);
         KfsPlaceTaskResetRuntime();
-        LOGINFO("[kfs_place] second kfs place task completed");
+        LOGINFO("[kfs_place] second place task completed");
         return;
     }
 
     KfsPlaceTaskResetRuntime();
 }
 
-/**
- * @brief   异常中止当前KFS放置任务
- * @retval  无
- */
 static void KfsPlaceTaskAbortCurrentJob(void)
 {
     if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_FIRST)
     {
-        KfsPlaceTaskConsumePermit(s_kfsPlaceFirstStartSemaphore);
+        KfsCommonConsumePermit(s_kfsPlaceFirstStartSemaphore);
     }
     else if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
     {
-        KfsPlaceTaskConsumePermit(s_kfsPlaceSecondStartSemaphore);
+        KfsCommonConsumePermit(s_kfsPlaceSecondStartSemaphore);
     }
 
     KfsPlaceTaskResetRuntime();
 }
 
-/*========================== 公共函数实现 ============================*/
-
-/**
- * @brief   初始化KFS放置任务
- * @retval  无
- */
 void KfsPlaceTaskInit(void)
 {
     if (s_kfsPlaceInited != 0U)
@@ -436,67 +288,48 @@ void KfsPlaceTaskInit(void)
     s_kfsPlaceInited = 1U;
 }
 
-/**
- * @brief   触发第一个KFS放置任务
- * @retval  1-触发成功 0-触发失败
- */
 uint8_t KfsPlaceTaskTriggerFirstStart(void)
 {
+#if KFS_CTL
     if (KfsPlaceTaskCanTriggerFirstStart() == 0U)
     {
         return 0U;
     }
 
-    if (xSemaphoreGive(s_kfsPlaceFirstStartSemaphore) != pdTRUE)
-    {
-        return 0U;
-    }
-
-    return 1U;
+    return (xSemaphoreGive(s_kfsPlaceFirstStartSemaphore) == pdTRUE) ? 1U : 0U;
+#else
+    return 0U;
+#endif
 }
 
-/**
- * @brief   触发第二个KFS放置任务
- * @retval  1-触发成功 0-触发失败
- */
 uint8_t KfsPlaceTaskTriggerSecondStart(void)
 {
+#if KFS_CTL
     if (KfsPlaceTaskCanTriggerSecondStart() == 0U)
     {
         return 0U;
     }
 
-    if (xSemaphoreGive(s_kfsPlaceSecondStartSemaphore) != pdTRUE)
-    {
-        return 0U;
-    }
-
-    return 1U;
+    return (xSemaphoreGive(s_kfsPlaceSecondStartSemaphore) == pdTRUE) ? 1U : 0U;
+#else
+    return 0U;
+#endif
 }
 
-/**
- * @brief   触发当前KFS释放动作
- * @retval  1-触发成功 0-触发失败
- */
 uint8_t KfsPlaceTaskTriggerRelease(void)
 {
+#if KFS_CTL
     if (KfsPlaceTaskCanTriggerRelease() == 0U)
     {
         return 0U;
     }
 
-    if (xSemaphoreGive(s_kfsPlaceReleaseSemaphore) != pdTRUE)
-    {
-        return 0U;
-    }
-
-    return 1U;
+    return (xSemaphoreGive(s_kfsPlaceReleaseSemaphore) == pdTRUE) ? 1U : 0U;
+#else
+    return 0U;
+#endif
 }
 
-/**
- * @brief   KFS放置任务周期函数
- * @retval  无
- */
 void KfsPlaceTask(void)
 {
     if (s_kfsPlaceInited == 0U)
@@ -514,9 +347,19 @@ void KfsPlaceTask(void)
 
     if (s_kfsPlaceTaskActive == 0U)
     {
-        if ((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PICK_SECOND_KFS_DONE)
+        KfsFlowState_e flow_state = KfsFlowGetState();
+
+        if (flow_state == KFS_FLOW_STATE_PICK_SECOND_DONE)
         {
-            if (KfsPlaceTaskHasPermit(s_kfsPlaceFirstStartSemaphore) != 0U)
+#if KFS_TEST
+            if (s_kfsPlaceIdleEntryTick == 0U)
+            {
+                s_kfsPlaceIdleEntryTick = xTaskGetTickCount();
+                return;
+            }
+
+            if (KfsCommonDelayElapsed(s_kfsPlaceIdleEntryTick,
+                                      KFS_TEST_PLACE_FIRST_START_DELAY_MS) != 0U)
             {
                 KfsPlaceTaskStartJob(KFS_PLACE_JOB_FIRST);
             }
@@ -524,10 +367,28 @@ void KfsPlaceTask(void)
             {
                 return;
             }
+#else
+            if (KfsCommonHasPermit(s_kfsPlaceFirstStartSemaphore) != 0U)
+            {
+                KfsPlaceTaskStartJob(KFS_PLACE_JOB_FIRST);
+            }
+            else
+            {
+                return;
+            }
+#endif
         }
-        else if ((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_PLACE_FIRST_KFS_DONE)
+        else if (flow_state == KFS_FLOW_STATE_PLACE_FIRST_DONE)
         {
-            if (KfsPlaceTaskHasPermit(s_kfsPlaceSecondStartSemaphore) != 0U)
+#if KFS_TEST
+            if (s_kfsPlaceIdleEntryTick == 0U)
+            {
+                s_kfsPlaceIdleEntryTick = xTaskGetTickCount();
+                return;
+            }
+
+            if (KfsCommonDelayElapsed(s_kfsPlaceIdleEntryTick,
+                                      KFS_TEST_PLACE_SECOND_START_DELAY_MS) != 0U)
             {
                 KfsPlaceTaskStartJob(KFS_PLACE_JOB_SECOND);
             }
@@ -535,6 +396,16 @@ void KfsPlaceTask(void)
             {
                 return;
             }
+#else
+            if (KfsCommonHasPermit(s_kfsPlaceSecondStartSemaphore) != 0U)
+            {
+                KfsPlaceTaskStartJob(KFS_PLACE_JOB_SECOND);
+            }
+            else
+            {
+                return;
+            }
+#endif
         }
         else
         {
@@ -559,15 +430,16 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_TO_MID:
-        if (KfsPlaceTaskIsTelescopeAtTarget(KFS_PLACE_TELESCOPE_MID_POS_RAD) != 0U)
+        if (KfsCommonIsTelescopeAtTarget(KFS_PLACE_TELESCOPE_MID_POS_RAD,
+                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_TELESCOPE_MID_DELAY);
         }
         break;
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_MID_DELAY:
-        if (KfsPlaceTaskDelayElapsed(s_kfsPlaceStateEntryTick,
-                                     KFS_PLACE_MID_ROTATE_DELAY_MS) != 0U)
+        if (KfsCommonDelayElapsed(s_kfsPlaceStateEntryTick,
+                                  KFS_PLACE_MID_ROTATE_DELAY_MS) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_TELESCOPE_MID_TO_HOME);
         }
@@ -579,7 +451,8 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_MID_TO_HOME:
-        if (KfsPlaceTaskIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD) != 0U)
+        if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD,
+                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_ROTATE_TO_INIT);
         }
@@ -598,6 +471,7 @@ void KfsPlaceTask(void)
             KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_TELESCOPE_TO_END);
             break;
         }
+
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
                                   KFS_ROTATE_INIT_POS_B_RAD,
                                   KFS_ROTATE_CMD_VEL_RADPS);
@@ -609,17 +483,26 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_TO_END:
-        if (KfsPlaceTaskIsTelescopeAtTarget(MECHANISM_TELESCOPE_MAX_POS_RAD) != 0U)
+        if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MAX_POS_RAD,
+                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_RELEASE);
         }
         break;
 
     case KFS_PLACE_STATE_WAIT_RELEASE:
+#if KFS_CTL
         if (xSemaphoreTake(s_kfsPlaceReleaseSemaphore, 0U) == pdTRUE)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_OFF);
         }
+#else
+        if (KfsCommonDelayElapsed(s_kfsPlaceStateEntryTick,
+                                  KFS_TEST_PLACE_RELEASE_DELAY_MS) != 0U)
+        {
+            KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_OFF);
+        }
+#endif
         break;
 
     case KFS_PLACE_STATE_VACUUM_OFF:
@@ -633,7 +516,8 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_TO_HOME:
-        if (KfsPlaceTaskIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD) != 0U)
+        if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD,
+                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
             {
@@ -659,6 +543,7 @@ void KfsPlaceTask(void)
             KfsPlaceTaskSetState(KFS_PLACE_STATE_DONE);
             break;
         }
+
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
                                   KFS_ROTATE_END_POS_B_RAD,
                                   KFS_ROTATE_CMD_VEL_RADPS);

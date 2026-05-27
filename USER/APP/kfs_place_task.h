@@ -4,11 +4,10 @@
 
 *******************************************************************************
   File Name    : kfs_place_task.h
-  Version      : V20260505.1
+  Version      : V20260527.1
   Author       : Codex
-  Created Date : 2026-05-05
-  Description  : KFS放置任务状态机接口
-  Supplement   : 通过USART1指令触发两次KFS放置流程
+  Created Date : 2026-05-27
+  Description  : KFS 放置任务状态机接口
 
 *******************************************************************************/
 
