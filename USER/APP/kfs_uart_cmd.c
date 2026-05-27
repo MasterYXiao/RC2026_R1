@@ -7,8 +7,8 @@
   Version      : V20260504.1
   Author       : Codex
   Created Date : 2026-05-04
-  Description  : USART6 KFS信号解析
-  Supplement   : 使用bsp_usart DMA+IDLE接收USART6数据，在任务上下文触发KFS流程
+  Description  : USART1 KFS信号解析
+  Supplement   : 使用bsp_usart DMA+IDLE接收USART1数据，在任务上下文触发KFS流程
 
 *******************************************************************************/
 
@@ -53,7 +53,7 @@ static void KfsUartCmdReportOverflow(void);
 /*========================== 静态函数实现 ====================================*/
 
 /**
- * @brief   USART6接收回调
+ * @brief   USART1接收回调
  * @param   instance: 用户实例指针
  * @param   data: 接收数据
  * @param   len: 接收长度
@@ -142,11 +142,11 @@ static void KfsUartCmdResetParser(void)
  */
 static void KfsUartCmdCheckWindow(void)
 {
-    static const uint8_t kPickFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RC0001R1";
-    static const uint8_t kVacuumAttachedCmd[KFS_UART_CMD_FRAME_LEN] = "RC0002R1";
-    static const uint8_t kPlaceFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RC0011R1";
-    static const uint8_t kPlaceSecondKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RC0012R1";
-    static const uint8_t kPlaceReleaseKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RC0013R1";
+    static const uint8_t kPickFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC001R1";
+    static const uint8_t kVacuumAttachedCmd[KFS_UART_CMD_FRAME_LEN] = "RCC002R1";
+    static const uint8_t kPlaceFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC011R1";
+    static const uint8_t kPlaceSecondKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC012R1";
+    static const uint8_t kPlaceReleaseKfsCmd[KFS_UART_CMD_FRAME_LEN] = "RCC013R1";
 
     if (s_kfsUartCmdWindowLen < KFS_UART_CMD_FRAME_LEN)
     {
@@ -245,9 +245,9 @@ static void KfsUartCmdReportOverflow(void)
 /*========================== 对外函数实现 ====================================*/
 
 /**
- * @brief   初始化USART6 KFS信号接收
+ * @brief   初始化USART1 KFS信号接收
  * @retval  无
- * @note    USART6必须已经由CubeMX配置RX DMA，否则不会注册接收回调
+ * @note    USART1必须已经由CubeMX配置RX DMA，否则不会注册接收回调
  */
 void KfsUartCmdInit(void)
 {
@@ -258,9 +258,9 @@ void KfsUartCmdInit(void)
         return;
     }
 
-    if (huart6.hdmarx == NULL)
+    if (huart1.hdmarx == NULL)
     {
-        LOGWARNING("[kfs_uart] usart6 rx dma is not configured");
+        LOGWARNING("[kfs_uart] usart1 rx dma is not configured");
         return;
     }
 
@@ -270,23 +270,23 @@ void KfsUartCmdInit(void)
     KfsUartCmdResetParser();
 
     config.recv_buff_size = KFS_UART_CMD_DMA_CHUNK_SIZE;
-    config.usart_handle = &huart6;
+    config.usart_handle = &huart1;
     config.module_callback = KfsUartCmdRxCallback;
     config.moduleinstance = NULL;
 
     s_kfsUartCmdUsart = USARTRegister(&config);
     if (s_kfsUartCmdUsart == NULL)
     {
-        LOGERROR("[kfs_uart] usart6 register failed");
+        LOGERROR("[kfs_uart] usart1 register failed");
         return;
     }
 
     s_kfsUartCmdInited = 1U;
-    LOGINFO("[kfs_uart] usart6 signal receiver ready");
+    LOGINFO("[kfs_uart] usart1 signal receiver ready");
 }
 
 /**
- * @brief   处理USART6 KFS信号
+ * @brief   处理USART1 KFS信号
  * @retval  无
  * @note    在任务上下文周期调用，保证KFS信号量使用普通FreeRTOS API
  */
@@ -308,7 +308,7 @@ void KfsUartCmdProcess(void)
 }
 
 /**
- * @brief   解算USART6接收数据
+ * @brief   解算USART1接收数据
  * @param   data: 待解算数据
  * @param   len: 数据长度
  * @retval  无

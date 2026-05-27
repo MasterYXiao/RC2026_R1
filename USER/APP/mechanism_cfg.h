@@ -138,7 +138,7 @@ extern "C" {
 
 /* KFS 抓取任务中旋转机构 A 电机的放置目标角 */
 #ifndef KFS_ROTATE_END_POS_A_RAD
-#define KFS_ROTATE_END_POS_A_RAD  -4.55f
+#define KFS_ROTATE_END_POS_A_RAD  (-4.55f)
 #endif
 
 /* KFS 抓取任务中旋转机构 B 电机的初始目标角 */

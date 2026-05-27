@@ -520,24 +520,6 @@ void KfsPlaceTask(void)
             {
                 KfsPlaceTaskStartJob(KFS_PLACE_JOB_FIRST);
             }
-            else if (KFS_PLACE_FIRST_TEST_MODE != 0U)
-            {
-                if (s_kfsPlaceIdleEntryTick == 0U)
-                {
-                    s_kfsPlaceIdleEntryTick = xTaskGetTickCount();
-                    return;
-                }
-
-                if (KfsPlaceTaskDelayElapsed(s_kfsPlaceIdleEntryTick,
-                                             KFS_PLACE_TEST_SIGNAL_DELAY_MS) != 0U)
-                {
-                    KfsPlaceTaskStartJob(KFS_PLACE_JOB_FIRST);
-                }
-                else
-                {
-                    return;
-                }
-            }
             else
             {
                 return;
@@ -548,24 +530,6 @@ void KfsPlaceTask(void)
             if (KfsPlaceTaskHasPermit(s_kfsPlaceSecondStartSemaphore) != 0U)
             {
                 KfsPlaceTaskStartJob(KFS_PLACE_JOB_SECOND);
-            }
-            else if (KFS_PLACE_SECOND_TEST_MODE != 0U)
-            {
-                if (s_kfsPlaceIdleEntryTick == 0U)
-                {
-                    s_kfsPlaceIdleEntryTick = xTaskGetTickCount();
-                    return;
-                }
-
-                if (KfsPlaceTaskDelayElapsed(s_kfsPlaceIdleEntryTick,
-                                             KFS_PLACE_TEST_SIGNAL_DELAY_MS) != 0U)
-                {
-                    KfsPlaceTaskStartJob(KFS_PLACE_JOB_SECOND);
-                }
-                else
-                {
-                    return;
-                }
             }
             else
             {
@@ -652,10 +616,7 @@ void KfsPlaceTask(void)
         break;
 
     case KFS_PLACE_STATE_WAIT_RELEASE:
-        if ((xSemaphoreTake(s_kfsPlaceReleaseSemaphore, 0U) == pdTRUE) ||
-            ((KFS_PLACE_RELEASE_TEST_MODE != 0U) &&
-             (KfsPlaceTaskDelayElapsed(s_kfsPlaceStateEntryTick,
-                                       KFS_PLACE_TEST_SIGNAL_DELAY_MS) != 0U)))
+        if (xSemaphoreTake(s_kfsPlaceReleaseSemaphore, 0U) == pdTRUE)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_OFF);
         }

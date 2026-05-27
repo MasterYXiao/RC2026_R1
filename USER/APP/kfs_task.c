@@ -619,13 +619,8 @@ void KfsTask(void)
     {
         if ((KfsTaskFlowState_e)g_kfsTaskFlowState == KFS_TASK_FLOW_STATE_IDLE)
         {
-            /* 第一抓测试模式下，上电后立即自动启动 */
-            if (KFS_FIRST_PICK_TEST_MODE != 0U)
-            {
-                KfsTaskStartJob(KFS_PICK_JOB_FIRST);
-            }
-            /* 正常模式下，由第一抓启动信号量触发 */
-            else if (KfsTaskHasPermit(s_kfsPickFirstStartSemaphore) != 0U)
+            /* 第一抓由串口启动信号量触发 */
+            if (KfsTaskHasPermit(s_kfsPickFirstStartSemaphore) != 0U)
             {
                 KfsTaskStartJob(KFS_PICK_JOB_FIRST);
             }
@@ -690,8 +685,7 @@ void KfsTask(void)
 
     case KFS_STATE_WAIT_VACUUM_ATTACHED:
         /* 等待外部确认KFS已经吸附 */
-        if ((xSemaphoreTake(s_kfsVacuumPermitSemaphore, 0U) == pdTRUE) ||
-            (KfsTaskDelayElapsed(s_kfsStateEntryTick, KFS_VACUUM_ATTACHED_TEST_DELAY_MS) != 0U))
+        if (xSemaphoreTake(s_kfsVacuumPermitSemaphore, 0U) == pdTRUE)
         {
             KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_HOME);
         }
@@ -704,7 +698,7 @@ void KfsTask(void)
         break;
 
     case KFS_STATE_WAIT_TELESCOPE_TO_HOME:
-        if (KfsTaskIsTelescopeAtTarget(0.5f) != 0U)
+        if (KfsTaskIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD) != 0U)
         {
             KfsTaskSetState(KFS_STATE_MOVE_ROTATE_TO_PI);
         }

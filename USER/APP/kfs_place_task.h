@@ -8,7 +8,7 @@
   Author       : Codex
   Created Date : 2026-05-05
   Description  : KFS放置任务状态机接口
-  Supplement   : 通过USART6指令触发两次KFS放置流程
+  Supplement   : 通过USART1指令触发两次KFS放置流程
 
 *******************************************************************************/
 

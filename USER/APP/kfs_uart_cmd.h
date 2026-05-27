@@ -7,7 +7,7 @@
   Version      : V20260504.1
   Author       : Codex
   Created Date : 2026-05-04
-  Description  : USART6 KFS信号解析头文件
+  Description  : USART1 KFS信号解析头文件
   Supplement   : 解析外部MCU发送的ASCII短命令并触发KFS任务信号
 
 *******************************************************************************/
