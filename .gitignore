@@ -4,6 +4,7 @@
 /build_gcc/
 /build_ac6/
 /cmake-build-*/
+/.worktrees/
 
 # CMake/Ninja generated files
 CMakeCache.txt
@@ -71,5 +72,4 @@ mcu_comm/ros2_package/build/
 install/
 
 mcu_comm/ros2_package/
-
 
