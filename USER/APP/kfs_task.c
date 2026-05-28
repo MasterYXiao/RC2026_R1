@@ -39,7 +39,6 @@ typedef enum
     KFS_STATE_WAIT_GANTRY_TO_END,
     KFS_STATE_MOVE_TELESCOPE_TO_END,
     KFS_STATE_WAIT_TELESCOPE_TO_END,
-    KFS_STATE_VACUUM_ON,
     KFS_STATE_WAIT_VACUUM_ATTACHED,
     KFS_STATE_MOVE_TELESCOPE_TO_HOME,
     KFS_STATE_WAIT_TELESCOPE_TO_HOME,
@@ -116,7 +115,9 @@ static void KfsTaskStartJob(KfsPickJob_e job)
 
     if (job == KFS_PICK_JOB_SECOND)
     {
-        KfsTaskSetState(KFS_STATE_VACUUM_ON);
+        KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
+        VacuumPumpOn();
+        KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
         LOGINFO("[kfs] pick second task started");
         return;
     }
@@ -381,6 +382,8 @@ void KfsTask(void)
         break;
 
     case KFS_STATE_MOVE_TELESCOPE_TO_END:
+        KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
+        VacuumPumpOn();
         MechanismMotorSetTelescopePositionRad(MECHANISM_TELESCOPE_MAX_POS_RAD);
         KfsTaskSetState(KFS_STATE_WAIT_TELESCOPE_TO_END);
         break;
@@ -389,14 +392,8 @@ void KfsTask(void)
         if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MAX_POS_RAD,
                                          KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
-            KfsTaskSetState(KFS_STATE_VACUUM_ON);
+            KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
         }
-        break;
-
-    case KFS_STATE_VACUUM_ON:
-        KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
-        VacuumPumpOn();
-        KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
         break;
 
     case KFS_STATE_WAIT_VACUUM_ATTACHED:

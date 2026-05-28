@@ -33,13 +33,19 @@ extern "C" {
 #define MECHANISM_GANTRY_MOTOR_A_INDEX        1U
 #define MECHANISM_GANTRY_MOTOR_B_INDEX        2U
 
+//伸缩机构参数
 #define MECHANISM_TELESCOPE_MIN_POS_RAD       0.0f
 #define MECHANISM_TELESCOPE_MAX_POS_RAD       13.89f
+#define KFS_PLACE_TELESCOPE_MID_POS_RAD       3.0f
+#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD       0.5f
 
+//龙门机构参数
 #define MECHANISM_GANTRY_POS_MIN_RAD          0.0f
 #define MECHANISM_GANTRY_POS_MAX_RAD          13.4f
 #define MECHANISM_GANTRY_MOTOR_A_DIR_SIGN     1.0f
 #define MECHANISM_GANTRY_MOTOR_B_DIR_SIGN     (-1.0f)
+#define KFS_GANTRY_ARRIVE_OFFSET_RAD          0.5f
+#define KFS_GANTRY_SYNC_TOL_RAD               0.5f
 
 #define MECHANISM_GANTRY_SYNC_KP              0.2f
 #define MECHANISM_GANTRY_SYNC_VEL_KP          0.02f
@@ -53,25 +59,20 @@ extern "C" {
 #define KFS_ROTATE_END_POS_B_RAD              1.37f
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD          0.01f
 
-/* 抓取阶段机构阈值 */
-#define KFS_GANTRY_ARRIVE_OFFSET_RAD          0.5f
-#define KFS_GANTRY_SYNC_TOL_RAD               0.5f
-#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD       0.5f
-
-/* 放置阶段机构参数 */
-#define KFS_PLACE_TELESCOPE_MID_POS_RAD       3.0f
-#define KFS_PLACE_MID_ROTATE_DELAY_MS         2000U
-
-/* 公共节拍 */
+/* 延时 */
+//伸缩机构到中间位之后”的等待时间
+#define KFS_PLACE_MID_ROTATE_DELAY_MS         1000U
+//“第一抓完成后，到第二抓开始前”的等待时间
 #define KFS_PICK_SECOND_DELAY_MS              1000U
-#define KFS_RELEASE_STABLE_DELAY_MS           3000U
+//“关闭真空释放 KFS 之后”的稳定等待时间
+#define KFS_RELEASE_STABLE_DELAY_MS           2000U
 
 /* 测试模式延时推进 */
 #define KFS_TEST_PICK_FIRST_START_DELAY_MS    2000U
 #define KFS_TEST_VACUUM_PERMIT_DELAY_MS       2000U
-#define KFS_TEST_PLACE_FIRST_START_DELAY_MS   1000U
-#define KFS_TEST_PLACE_SECOND_START_DELAY_MS  1000U
-#define KFS_TEST_PLACE_RELEASE_DELAY_MS       1000U
+#define KFS_TEST_PLACE_FIRST_START_DELAY_MS   2000U
+#define KFS_TEST_PLACE_SECOND_START_DELAY_MS  2000U
+#define KFS_TEST_PLACE_RELEASE_DELAY_MS       2000U
 
 /* UART 命令与缓冲区 */
 #define KFS_UART_CMD_FRAME_LEN                8U
