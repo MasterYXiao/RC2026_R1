@@ -23,7 +23,6 @@
 #include "kfs_flow.h"
 #include "main.h"
 #include "mechanism_actuator.h"
-#include "mechanism_cfg.h"
 #include "mechanism_motor.h"
 
 typedef enum

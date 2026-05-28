@@ -18,7 +18,7 @@
 #include <stdint.h>
 
 #include "data_def.h"
-#include "mechanism_cfg.h"
+#include "kfs_cfg.h"
 
 #ifdef __cplusplus
 extern "C" {

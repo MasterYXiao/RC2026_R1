@@ -45,8 +45,8 @@ static float s_motorRef[MECHANISM_MOTOR_COUNT] = {0.0f};
 static uint8_t s_motorInited = 0U;
 
 static float s_telescopeTargetRad = MECHANISM_TELESCOPE_HOME_POS_RAD;
-static float s_gantryTargetRad = MECHANISM_GANTRY_ZERO_POS_RAD;
-static float s_gantryCmdRad = MECHANISM_GANTRY_ZERO_POS_RAD;
+static float s_gantryTargetRad = MECHANISM_GANTRY_POS_MIN_RAD;
+static float s_gantryCmdRad = MECHANISM_GANTRY_POS_MIN_RAD;
 static float s_gantryCmdVelRadps = 0.0f;
 static float s_gantrySyncBlend = 0.0f;
 static float s_gantrySyncErrorRad = 0.0f;
@@ -398,7 +398,7 @@ void MechanismMotorInit(void)
     s_telescopeTargetRad = MechanismMotorClamp(MECHANISM_TELESCOPE_HOME_POS_RAD,
                                                MECHANISM_TELESCOPE_MIN_POS_RAD,
                                                MECHANISM_TELESCOPE_MAX_POS_RAD);
-    s_gantryTargetRad = MechanismMotorClamp(MECHANISM_GANTRY_ZERO_POS_RAD,
+    s_gantryTargetRad = MechanismMotorClamp(MECHANISM_GANTRY_POS_MIN_RAD,
                                             MECHANISM_GANTRY_POS_MIN_RAD,
                                             MECHANISM_GANTRY_POS_MAX_RAD);
     s_gantryCmdRad = s_gantryTargetRad;
