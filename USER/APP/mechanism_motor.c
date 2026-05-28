@@ -44,7 +44,7 @@ static DJIMotorInstance *s_djiMotor[MECHANISM_DJI_2006_COUNT] = {0};
 static float s_motorRef[MECHANISM_MOTOR_COUNT] = {0.0f};
 static uint8_t s_motorInited = 0U;
 
-static float s_telescopeTargetRad = MECHANISM_TELESCOPE_HOME_POS_RAD;
+static float s_telescopeTargetRad = MECHANISM_TELESCOPE_MIN_POS_RAD;
 static float s_gantryTargetRad = MECHANISM_GANTRY_POS_MIN_RAD;
 static float s_gantryCmdRad = MECHANISM_GANTRY_POS_MIN_RAD;
 static float s_gantryCmdVelRadps = 0.0f;
@@ -277,10 +277,10 @@ static void MechanismMotorUpdateGantryTargets(void)
                                           MECHANISM_GANTRY_POS_MAX_RAD);
 
     motor_a_mech_rad = MechanismMotorGantryMeasuredRad(MECHANISM_GANTRY_MOTOR_A_INDEX,
-                                                       MECHANISM_GANTRY_MOTOR_A_ZERO_RAD,
+                                                       MECHANISM_GANTRY_POS_MIN_RAD,
                                                        MECHANISM_GANTRY_MOTOR_A_DIR_SIGN);
     motor_b_mech_rad = MechanismMotorGantryMeasuredRad(MECHANISM_GANTRY_MOTOR_B_INDEX,
-                                                       MECHANISM_GANTRY_MOTOR_B_ZERO_RAD,
+                                                       MECHANISM_GANTRY_POS_MIN_RAD,
                                                        MECHANISM_GANTRY_MOTOR_B_DIR_SIGN);
     motor_a_mech_vel_radps = MechanismMotorGantryMeasuredVelRadps(MECHANISM_GANTRY_MOTOR_A_INDEX,
                                                                   MECHANISM_GANTRY_MOTOR_A_DIR_SIGN);
@@ -377,9 +377,9 @@ static void MechanismMotorUpdateGantryTargets(void)
                                                MECHANISM_GANTRY_POS_MIN_RAD,
                                                MECHANISM_GANTRY_POS_MAX_RAD);
 
-    motor_a_target_rad = MECHANISM_GANTRY_MOTOR_A_ZERO_RAD +
+    motor_a_target_rad = MECHANISM_GANTRY_POS_MIN_RAD +
                          MECHANISM_GANTRY_MOTOR_A_DIR_SIGN * motor_a_ref_mech_rad;
-    motor_b_target_rad = MECHANISM_GANTRY_MOTOR_B_ZERO_RAD +
+    motor_b_target_rad = MECHANISM_GANTRY_POS_MIN_RAD +
                          MECHANISM_GANTRY_MOTOR_B_DIR_SIGN * motor_b_ref_mech_rad;
 
     MechanismMotorApplyResolvedRef(MECHANISM_GANTRY_MOTOR_A_INDEX, motor_a_target_rad);
@@ -395,7 +395,7 @@ void MechanismMotorInit(void)
         return;
     }
 
-    s_telescopeTargetRad = MechanismMotorClamp(MECHANISM_TELESCOPE_HOME_POS_RAD,
+    s_telescopeTargetRad = MechanismMotorClamp(MECHANISM_TELESCOPE_MIN_POS_RAD,
                                                MECHANISM_TELESCOPE_MIN_POS_RAD,
                                                MECHANISM_TELESCOPE_MAX_POS_RAD);
     s_gantryTargetRad = MechanismMotorClamp(MECHANISM_GANTRY_POS_MIN_RAD,

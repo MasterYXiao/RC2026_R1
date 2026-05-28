@@ -192,10 +192,10 @@ static uint8_t KfsTaskIsGantryAtTarget(float target_rad)
     }
 
     motor_a_pos_rad = KfsCommonResolveGantryPosRad(&motor_a_state,
-                                                   MECHANISM_GANTRY_MOTOR_A_ZERO_RAD,
+                                                   MECHANISM_GANTRY_POS_MIN_RAD,
                                                    MECHANISM_GANTRY_MOTOR_A_DIR_SIGN);
     motor_b_pos_rad = KfsCommonResolveGantryPosRad(&motor_b_state,
-                                                   MECHANISM_GANTRY_MOTOR_B_ZERO_RAD,
+                                                   MECHANISM_GANTRY_POS_MIN_RAD,
                                                    MECHANISM_GANTRY_MOTOR_B_DIR_SIGN);
     center_pos_rad = 0.5f * (motor_a_pos_rad + motor_b_pos_rad);
     sync_err_rad = KfsCommonAbs(motor_a_pos_rad - motor_b_pos_rad);
