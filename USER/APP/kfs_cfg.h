@@ -59,7 +59,6 @@ extern "C" {
 #define KFS_TELESCOPE_ARRIVE_OFFSET_RAD       0.5f
 
 /* 放置阶段机构参数 */
-#define KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD 0.5f
 #define KFS_PLACE_TELESCOPE_MID_POS_RAD       3.0f
 #define KFS_PLACE_MID_ROTATE_DELAY_MS         2000U
 

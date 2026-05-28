@@ -430,7 +430,7 @@ void KfsPlaceTask(void)
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_TO_MID:
         if (KfsCommonIsTelescopeAtTarget(KFS_PLACE_TELESCOPE_MID_POS_RAD,
-                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
+                                         KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_TELESCOPE_MID_DELAY);
         }
@@ -451,7 +451,7 @@ void KfsPlaceTask(void)
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_MID_TO_HOME:
         if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD,
-                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
+                                         KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_ROTATE_TO_INIT);
         }
@@ -483,7 +483,7 @@ void KfsPlaceTask(void)
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_TO_END:
         if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MAX_POS_RAD,
-                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
+                                         KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_RELEASE);
         }
@@ -516,7 +516,7 @@ void KfsPlaceTask(void)
 
     case KFS_PLACE_STATE_WAIT_TELESCOPE_TO_HOME:
         if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD,
-                                         KFS_PLACE_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
+                                         KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
             if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
             {
