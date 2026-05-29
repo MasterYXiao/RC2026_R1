@@ -27,13 +27,6 @@
 
 typedef enum
 {
-    KFS_PICK_JOB_NONE = 0U,
-    KFS_PICK_JOB_FIRST,
-    KFS_PICK_JOB_SECOND
-} KfsPickJob_e;
-
-typedef enum
-{
     KFS_STATE_IDLE = 0U,
     KFS_STATE_MOVE_GANTRY_TO_END,
     KFS_STATE_WAIT_GANTRY_TO_END,
@@ -54,18 +47,17 @@ typedef enum
 
 static SemaphoreHandle_t s_kfsPickStartSemaphore = NULL;
 static SemaphoreHandle_t s_kfsVacuumPermitSemaphore = NULL;
-static KfsPickJob_e s_kfsCurrentJob = KFS_PICK_JOB_NONE;
 static KfsState_e s_kfsState = KFS_STATE_IDLE;
 static uint8_t s_kfsInited = 0U;
-static uint8_t s_kfsTaskActive = 0U;
 static uint8_t s_kfsStateEntered = 0U;
 static TickType_t s_kfsStateEntryTick = 0U;
 static TickType_t s_kfsIdleEntryTick = 0U;
 
 static void KfsTaskSetState(KfsState_e next_state);
-static void KfsTaskResetRuntime(void);
+static void KfsTaskResetRuntime(uint8_t keep_vacuum_on);
 static void KfsTaskEnforceIsolation(void);
-static void KfsTaskStartJob(KfsPickJob_e job);
+static void KfsTaskStartFirstJob(void);
+static void KfsTaskStartSecondJob(void);
 #if KFS_CTL
 static uint8_t KfsTaskCanTriggerStart(void);
 static uint8_t KfsTaskCanTriggerVacuumPermit(void);
@@ -73,6 +65,8 @@ static uint8_t KfsTaskCanTriggerVacuumPermit(void);
 static uint8_t KfsTaskIsGantryAtTarget(float target_rad);
 static void KfsTaskFinishCurrentJob(void);
 static void KfsTaskAbortCurrentJob(void);
+static uint8_t KfsTaskIsPickRunning(KfsFlowState_e flow_state);
+static uint8_t KfsTaskIsSecondPickRunning(KfsFlowState_e flow_state);
 
 static void KfsTaskSetState(KfsState_e next_state)
 {
@@ -81,22 +75,36 @@ static void KfsTaskSetState(KfsState_e next_state)
     s_kfsStateEntryTick = xTaskGetTickCount();
 }
 
-static void KfsTaskResetRuntime(void)
+static void KfsTaskResetRuntime(uint8_t keep_vacuum_on)
 {
-    s_kfsTaskActive = 0U;
     s_kfsStateEntered = 0U;
-    s_kfsCurrentJob = KFS_PICK_JOB_NONE;
     s_kfsState = KFS_STATE_IDLE;
     s_kfsStateEntryTick = 0U;
     s_kfsIdleEntryTick = 0U;
 
-    VacuumPumpOff();
+    if (keep_vacuum_on == 0U)
+    {
+        VacuumPumpOff();
+    }
     KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
+}
+
+static uint8_t KfsTaskIsPickRunning(KfsFlowState_e flow_state)
+{
+    return ((flow_state == KFS_FLOW_STATE_PICK_FIRST_RUNNING) ||
+            (flow_state == KFS_FLOW_STATE_PICK_SECOND_RUNNING))
+               ? 1U
+               : 0U;
+}
+
+static uint8_t KfsTaskIsSecondPickRunning(KfsFlowState_e flow_state)
+{
+    return (flow_state == KFS_FLOW_STATE_PICK_SECOND_RUNNING) ? 1U : 0U;
 }
 
 static void KfsTaskEnforceIsolation(void)
 {
-    if (s_kfsTaskActive != 0U)
+    if (KfsTaskIsPickRunning(KfsFlowGetState()) != 0U)
     {
         return;
     }
@@ -107,23 +115,21 @@ static void KfsTaskEnforceIsolation(void)
     }
 }
 
-static void KfsTaskStartJob(KfsPickJob_e job)
+static void KfsTaskStartFirstJob(void)
 {
-    s_kfsTaskActive = 1U;
-    s_kfsCurrentJob = job;
     s_kfsIdleEntryTick = 0U;
-
-    if (job == KFS_PICK_JOB_SECOND)
-    {
-        KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
-        VacuumPumpOn();
-        KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
-        LOGINFO("[kfs] pick second task started");
-        return;
-    }
-
+    KfsFlowSetState(KFS_FLOW_STATE_PICK_FIRST_RUNNING);
     KfsTaskSetState(KFS_STATE_MOVE_GANTRY_TO_END);
     LOGINFO("[kfs] pick first task started");
+}
+
+static void KfsTaskStartSecondJob(void)
+{
+    s_kfsIdleEntryTick = 0U;
+    KfsFlowSetState(KFS_FLOW_STATE_PICK_SECOND_RUNNING);
+    KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
+    KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
+    LOGINFO("[kfs] pick second task started");
 }
 
 #if KFS_CTL
@@ -139,7 +145,7 @@ static uint8_t KfsTaskCanTriggerStart(void)
         return 0U;
     }
 
-    if ((s_kfsTaskActive != 0U) || (s_kfsCurrentJob != KFS_PICK_JOB_NONE))
+    if (s_kfsState != KFS_STATE_IDLE)
     {
         return 0U;
     }
@@ -159,8 +165,7 @@ static uint8_t KfsTaskCanTriggerVacuumPermit(void)
         return 0U;
     }
 
-    if ((s_kfsTaskActive == 0U) ||
-        (s_kfsCurrentJob == KFS_PICK_JOB_NONE) ||
+    if ((KfsTaskIsPickRunning(KfsFlowGetState()) == 0U) ||
         (s_kfsState != KFS_STATE_WAIT_VACUUM_ATTACHED))
     {
         return 0U;
@@ -213,36 +218,36 @@ static uint8_t KfsTaskIsGantryAtTarget(float target_rad)
 
 static void KfsTaskFinishCurrentJob(void)
 {
-    KfsPickJob_e finished_job = s_kfsCurrentJob;
+    KfsFlowState_e flow_state = KfsFlowGetState();
 
-    if (finished_job == KFS_PICK_JOB_FIRST)
+    if (flow_state == KFS_FLOW_STATE_PICK_FIRST_RUNNING)
     {
         KfsFlowSetState(KFS_FLOW_STATE_PICK_FIRST_DONE);
         KfsCommonConsumePermit(s_kfsPickStartSemaphore);
-        KfsTaskResetRuntime();
+        KfsTaskResetRuntime(1U);
         LOGINFO("[kfs] pick first task completed");
         return;
     }
 
-    if (finished_job == KFS_PICK_JOB_SECOND)
+    if (flow_state == KFS_FLOW_STATE_PICK_SECOND_RUNNING)
     {
         KfsFlowSetState(KFS_FLOW_STATE_PICK_SECOND_DONE);
-        KfsTaskResetRuntime();
+        KfsTaskResetRuntime(1U);
         LOGINFO("[kfs] pick second task completed");
         return;
     }
 
-    KfsTaskResetRuntime();
+    KfsTaskResetRuntime(0U);
 }
 
 static void KfsTaskAbortCurrentJob(void)
 {
-    if (s_kfsCurrentJob == KFS_PICK_JOB_FIRST)
+    if (KfsFlowGetState() == KFS_FLOW_STATE_PICK_FIRST_RUNNING)
     {
         KfsCommonConsumePermit(s_kfsPickStartSemaphore);
     }
 
-    KfsTaskResetRuntime();
+    KfsTaskResetRuntime(0U);
 }
 
 void KfsTaskInit(void)
@@ -261,7 +266,8 @@ void KfsTaskInit(void)
         Error_Handler();
     }
 
-    KfsTaskResetRuntime();
+    KfsTaskResetRuntime(0U);
+    KfsCommonDrainSemaphore(s_kfsPickStartSemaphore);
     s_kfsInited = 1U;
 }
 
@@ -308,7 +314,7 @@ void KfsTask(void)
 
     KfsTaskEnforceIsolation();
 
-    if (s_kfsTaskActive == 0U)
+    if (KfsTaskIsPickRunning(KfsFlowGetState()) == 0U)
     {
         KfsFlowState_e flow_state = KfsFlowGetState();
 
@@ -324,7 +330,7 @@ void KfsTask(void)
             if (KfsCommonDelayElapsed(s_kfsIdleEntryTick,
                                       KFS_TEST_PICK_FIRST_START_DELAY_MS) != 0U)
             {
-                KfsTaskStartJob(KFS_PICK_JOB_FIRST);
+                KfsTaskStartFirstJob();
             }
             else
             {
@@ -333,7 +339,7 @@ void KfsTask(void)
 #else
             if (KfsCommonHasPermit(s_kfsPickStartSemaphore) != 0U)
             {
-                KfsTaskStartJob(KFS_PICK_JOB_FIRST);
+                KfsTaskStartFirstJob();
             }
             else
             {
@@ -351,7 +357,7 @@ void KfsTask(void)
 
             if (KfsCommonDelayElapsed(s_kfsIdleEntryTick, KFS_PICK_SECOND_DELAY_MS) != 0U)
             {
-                KfsTaskStartJob(KFS_PICK_JOB_SECOND);
+                KfsTaskStartSecondJob();
             }
             else
             {
@@ -420,7 +426,14 @@ void KfsTask(void)
         if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD,
                                          KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
-            KfsTaskSetState(KFS_STATE_MOVE_ROTATE_TO_PLACE);
+            if (KfsTaskIsSecondPickRunning(KfsFlowGetState()) != 0U)
+            {
+                KfsTaskSetState(KFS_STATE_DONE);
+            }
+            else
+            {
+                KfsTaskSetState(KFS_STATE_MOVE_ROTATE_TO_PLACE);
+            }
         }
         break;
 
@@ -458,7 +471,7 @@ void KfsTask(void)
             break;
         }
 
-        if (s_kfsCurrentJob == KFS_PICK_JOB_FIRST)
+        if (KfsFlowGetState() == KFS_FLOW_STATE_PICK_FIRST_RUNNING)
         {
             KfsTaskSetState(KFS_STATE_MOVE_ROTATE_TO_HOME);
         }
@@ -488,6 +501,7 @@ void KfsTask(void)
         break;
 
     case KFS_STATE_MOVE_TELESCOPE_TO_END_RESTORE:
+        VacuumPumpOn();
         MechanismMotorSetTelescopePositionRad(MECHANISM_TELESCOPE_MAX_POS_RAD);
         KfsTaskSetState(KFS_STATE_WAIT_TELESCOPE_TO_END_RESTORE);
         break;

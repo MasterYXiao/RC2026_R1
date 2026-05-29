@@ -27,13 +27,6 @@
 
 typedef enum
 {
-    KFS_PLACE_JOB_NONE = 0U,
-    KFS_PLACE_JOB_FIRST,
-    KFS_PLACE_JOB_SECOND
-} KfsPlaceJob_e;
-
-typedef enum
-{
     KFS_PLACE_STATE_IDLE = 0U,
     KFS_PLACE_STATE_VACUUM_ON,
     KFS_PLACE_STATE_MOVE_TELESCOPE_TO_MID,
@@ -47,6 +40,7 @@ typedef enum
     KFS_PLACE_STATE_WAIT_TELESCOPE_TO_END,
     KFS_PLACE_STATE_WAIT_RELEASE,
     KFS_PLACE_STATE_VACUUM_OFF,
+    KFS_PLACE_STATE_WAIT_RELEASE_STABLE,
     KFS_PLACE_STATE_MOVE_TELESCOPE_TO_HOME,
     KFS_PLACE_STATE_WAIT_TELESCOPE_TO_HOME,
     KFS_PLACE_STATE_MOVE_ROTATE_TO_END,
@@ -57,17 +51,16 @@ typedef enum
 static SemaphoreHandle_t s_kfsPlaceFirstStartSemaphore = NULL;
 static SemaphoreHandle_t s_kfsPlaceSecondStartSemaphore = NULL;
 static SemaphoreHandle_t s_kfsPlaceReleaseSemaphore = NULL;
-static KfsPlaceJob_e s_kfsPlaceCurrentJob = KFS_PLACE_JOB_NONE;
 static KfsPlaceState_e s_kfsPlaceState = KFS_PLACE_STATE_IDLE;
 static uint8_t s_kfsPlaceInited = 0U;
-static uint8_t s_kfsPlaceTaskActive = 0U;
 static TickType_t s_kfsPlaceIdleEntryTick = 0U;
 static TickType_t s_kfsPlaceStateEntryTick = 0U;
 
 static void KfsPlaceTaskSetState(KfsPlaceState_e next_state);
 static void KfsPlaceTaskResetRuntime(void);
 static void KfsPlaceTaskEnforceIsolation(void);
-static void KfsPlaceTaskStartJob(KfsPlaceJob_e job);
+static void KfsPlaceTaskStartFirstJob(void);
+static void KfsPlaceTaskStartSecondJob(void);
 #if KFS_CTL
 static uint8_t KfsPlaceTaskCanTriggerFirstStart(void);
 static uint8_t KfsPlaceTaskCanTriggerSecondStart(void);
@@ -75,6 +68,8 @@ static uint8_t KfsPlaceTaskCanTriggerRelease(void);
 #endif
 static void KfsPlaceTaskFinishCurrentJob(void);
 static void KfsPlaceTaskAbortCurrentJob(void);
+static uint8_t KfsPlaceTaskIsPlaceRunning(KfsFlowState_e flow_state);
+static uint8_t KfsPlaceTaskIsSecondPlaceRunning(KfsFlowState_e flow_state);
 
 static void KfsPlaceTaskSetState(KfsPlaceState_e next_state)
 {
@@ -84,8 +79,6 @@ static void KfsPlaceTaskSetState(KfsPlaceState_e next_state)
 
 static void KfsPlaceTaskResetRuntime(void)
 {
-    s_kfsPlaceTaskActive = 0U;
-    s_kfsPlaceCurrentJob = KFS_PLACE_JOB_NONE;
     s_kfsPlaceState = KFS_PLACE_STATE_IDLE;
     s_kfsPlaceIdleEntryTick = 0U;
     s_kfsPlaceStateEntryTick = 0U;
@@ -94,15 +87,30 @@ static void KfsPlaceTaskResetRuntime(void)
     KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
 }
 
+static uint8_t KfsPlaceTaskIsPlaceRunning(KfsFlowState_e flow_state)
+{
+    return ((flow_state == KFS_FLOW_STATE_PLACE_FIRST_RUNNING) ||
+            (flow_state == KFS_FLOW_STATE_PLACE_SECOND_RUNNING))
+               ? 1U
+               : 0U;
+}
+
+static uint8_t KfsPlaceTaskIsSecondPlaceRunning(KfsFlowState_e flow_state)
+{
+    return (flow_state == KFS_FLOW_STATE_PLACE_SECOND_RUNNING) ? 1U : 0U;
+}
+
 static void KfsPlaceTaskEnforceIsolation(void)
 {
-    if (s_kfsPlaceTaskActive != 0U)
+    KfsFlowState_e flow_state = KfsFlowGetState();
+
+    if (KfsPlaceTaskIsPlaceRunning(flow_state) != 0U)
     {
-        if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_FIRST)
+        if (flow_state == KFS_FLOW_STATE_PLACE_FIRST_RUNNING)
         {
             KfsCommonDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
         }
-        else if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
+        else if (flow_state == KFS_FLOW_STATE_PLACE_SECOND_RUNNING)
         {
             KfsCommonDrainSemaphore(s_kfsPlaceFirstStartSemaphore);
         }
@@ -114,7 +122,7 @@ static void KfsPlaceTaskEnforceIsolation(void)
         return;
     }
 
-    switch (KfsFlowGetState())
+    switch (flow_state)
     {
     case KFS_FLOW_STATE_PICK_SECOND_DONE:
         KfsCommonDrainSemaphore(s_kfsPlaceSecondStartSemaphore);
@@ -133,22 +141,22 @@ static void KfsPlaceTaskEnforceIsolation(void)
     KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
 }
 
-static void KfsPlaceTaskStartJob(KfsPlaceJob_e job)
+static void KfsPlaceTaskStartFirstJob(void)
 {
-    s_kfsPlaceTaskActive = 1U;
-    s_kfsPlaceCurrentJob = job;
     s_kfsPlaceIdleEntryTick = 0U;
     KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
-    KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_ON);
+    KfsFlowSetState(KFS_FLOW_STATE_PLACE_FIRST_RUNNING);
+    KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_TELESCOPE_TO_END);
+    LOGINFO("[kfs_place] first place task started");
+}
 
-    if (job == KFS_PLACE_JOB_FIRST)
-    {
-        LOGINFO("[kfs_place] first place task started");
-    }
-    else
-    {
-        LOGINFO("[kfs_place] second place task started");
-    }
+static void KfsPlaceTaskStartSecondJob(void)
+{
+    s_kfsPlaceIdleEntryTick = 0U;
+    KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
+    KfsFlowSetState(KFS_FLOW_STATE_PLACE_SECOND_RUNNING);
+    KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_ON);
+    LOGINFO("[kfs_place] second place task started");
 }
 
 #if KFS_CTL
@@ -164,7 +172,7 @@ static uint8_t KfsPlaceTaskCanTriggerFirstStart(void)
         return 0U;
     }
 
-    if ((s_kfsPlaceTaskActive != 0U) || (s_kfsPlaceCurrentJob != KFS_PLACE_JOB_NONE))
+    if (s_kfsPlaceState != KFS_PLACE_STATE_IDLE)
     {
         return 0U;
     }
@@ -189,7 +197,7 @@ static uint8_t KfsPlaceTaskCanTriggerSecondStart(void)
         return 0U;
     }
 
-    if ((s_kfsPlaceTaskActive != 0U) || (s_kfsPlaceCurrentJob != KFS_PLACE_JOB_NONE))
+    if (s_kfsPlaceState != KFS_PLACE_STATE_IDLE)
     {
         return 0U;
     }
@@ -209,8 +217,7 @@ static uint8_t KfsPlaceTaskCanTriggerRelease(void)
         return 0U;
     }
 
-    if ((s_kfsPlaceTaskActive == 0U) ||
-        (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_NONE) ||
+    if ((KfsPlaceTaskIsPlaceRunning(KfsFlowGetState()) == 0U) ||
         (s_kfsPlaceState != KFS_PLACE_STATE_WAIT_RELEASE))
     {
         return 0U;
@@ -227,9 +234,9 @@ static uint8_t KfsPlaceTaskCanTriggerRelease(void)
 
 static void KfsPlaceTaskFinishCurrentJob(void)
 {
-    KfsPlaceJob_e finished_job = s_kfsPlaceCurrentJob;
+    KfsFlowState_e flow_state = KfsFlowGetState();
 
-    if (finished_job == KFS_PLACE_JOB_FIRST)
+    if (flow_state == KFS_FLOW_STATE_PLACE_FIRST_RUNNING)
     {
         KfsFlowSetState(KFS_FLOW_STATE_PLACE_FIRST_DONE);
         KfsCommonConsumePermit(s_kfsPlaceFirstStartSemaphore);
@@ -238,7 +245,7 @@ static void KfsPlaceTaskFinishCurrentJob(void)
         return;
     }
 
-    if (finished_job == KFS_PLACE_JOB_SECOND)
+    if (flow_state == KFS_FLOW_STATE_PLACE_SECOND_RUNNING)
     {
         KfsFlowSetState(KFS_FLOW_STATE_PLACE_SECOND_DONE);
         KfsCommonConsumePermit(s_kfsPlaceSecondStartSemaphore);
@@ -252,11 +259,11 @@ static void KfsPlaceTaskFinishCurrentJob(void)
 
 static void KfsPlaceTaskAbortCurrentJob(void)
 {
-    if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_FIRST)
+    if (KfsFlowGetState() == KFS_FLOW_STATE_PLACE_FIRST_RUNNING)
     {
         KfsCommonConsumePermit(s_kfsPlaceFirstStartSemaphore);
     }
-    else if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
+    else if (KfsFlowGetState() == KFS_FLOW_STATE_PLACE_SECOND_RUNNING)
     {
         KfsCommonConsumePermit(s_kfsPlaceSecondStartSemaphore);
     }
@@ -344,7 +351,7 @@ void KfsPlaceTask(void)
 
     KfsPlaceTaskEnforceIsolation();
 
-    if (s_kfsPlaceTaskActive == 0U)
+    if (KfsPlaceTaskIsPlaceRunning(KfsFlowGetState()) == 0U)
     {
         KfsFlowState_e flow_state = KfsFlowGetState();
 
@@ -360,7 +367,7 @@ void KfsPlaceTask(void)
             if (KfsCommonDelayElapsed(s_kfsPlaceIdleEntryTick,
                                       KFS_TEST_PLACE_FIRST_START_DELAY_MS) != 0U)
             {
-                KfsPlaceTaskStartJob(KFS_PLACE_JOB_FIRST);
+                KfsPlaceTaskStartFirstJob();
             }
             else
             {
@@ -369,7 +376,7 @@ void KfsPlaceTask(void)
 #else
             if (KfsCommonHasPermit(s_kfsPlaceFirstStartSemaphore) != 0U)
             {
-                KfsPlaceTaskStartJob(KFS_PLACE_JOB_FIRST);
+                KfsPlaceTaskStartFirstJob();
             }
             else
             {
@@ -389,7 +396,7 @@ void KfsPlaceTask(void)
             if (KfsCommonDelayElapsed(s_kfsPlaceIdleEntryTick,
                                       KFS_TEST_PLACE_SECOND_START_DELAY_MS) != 0U)
             {
-                KfsPlaceTaskStartJob(KFS_PLACE_JOB_SECOND);
+                KfsPlaceTaskStartSecondJob();
             }
             else
             {
@@ -398,7 +405,7 @@ void KfsPlaceTask(void)
 #else
             if (KfsCommonHasPermit(s_kfsPlaceSecondStartSemaphore) != 0U)
             {
-                KfsPlaceTaskStartJob(KFS_PLACE_JOB_SECOND);
+                KfsPlaceTaskStartSecondJob();
             }
             else
             {
@@ -506,7 +513,15 @@ void KfsPlaceTask(void)
 
     case KFS_PLACE_STATE_VACUUM_OFF:
         VacuumPumpOff();
-        KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_TELESCOPE_TO_HOME);
+        KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_RELEASE_STABLE);
+        break;
+
+    case KFS_PLACE_STATE_WAIT_RELEASE_STABLE:
+        if (KfsCommonDelayElapsed(s_kfsPlaceStateEntryTick,
+                                  KFS_RELEASE_STABLE_DELAY_MS) != 0U)
+        {
+            KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_TELESCOPE_TO_HOME);
+        }
         break;
 
     case KFS_PLACE_STATE_MOVE_TELESCOPE_TO_HOME:
@@ -518,7 +533,7 @@ void KfsPlaceTask(void)
         if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MIN_POS_RAD,
                                          KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
         {
-            if (s_kfsPlaceCurrentJob == KFS_PLACE_JOB_SECOND)
+            if (KfsPlaceTaskIsSecondPlaceRunning(KfsFlowGetState()) != 0U)
             {
                 KfsPlaceTaskSetState(KFS_PLACE_STATE_DONE);
             }

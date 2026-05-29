@@ -61,16 +61,16 @@ extern "C" {
 
 /* 延时 */
 //伸缩机构到中间位之后”的等待时间
-#define KFS_PLACE_MID_ROTATE_DELAY_MS         1000U
+#define KFS_PLACE_MID_ROTATE_DELAY_MS         2000U
 //“第一抓完成后，到第二抓开始前”的等待时间
 #define KFS_PICK_SECOND_DELAY_MS              1000U
 //“关闭真空释放 KFS 之后”的稳定等待时间
-#define KFS_RELEASE_STABLE_DELAY_MS           2000U
+#define KFS_RELEASE_STABLE_DELAY_MS           1000U
 
 /* 测试模式延时推进 */
 #define KFS_TEST_PICK_FIRST_START_DELAY_MS    2000U
 #define KFS_TEST_VACUUM_PERMIT_DELAY_MS       2000U
-#define KFS_TEST_PLACE_FIRST_START_DELAY_MS   2000U
+#define KFS_TEST_PLACE_FIRST_START_DELAY_MS   4000U
 #define KFS_TEST_PLACE_SECOND_START_DELAY_MS  2000U
 #define KFS_TEST_PLACE_RELEASE_DELAY_MS       2000U
 
@@ -84,6 +84,8 @@ extern "C" {
 #define KFS_UART_CMD_PLACE_FIRST_STR          "RCC011R1"
 #define KFS_UART_CMD_PLACE_SECOND_STR         "RCC012R1"
 #define KFS_UART_CMD_PLACE_RELEASE_STR        "RCC013R1"
+
+
 
 #ifdef __cplusplus
 }
