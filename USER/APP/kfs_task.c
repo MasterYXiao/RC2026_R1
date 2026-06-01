@@ -40,8 +40,6 @@ typedef enum
     KFS_STATE_RELEASE_KFS,
     KFS_STATE_MOVE_ROTATE_TO_HOME,
     KFS_STATE_WAIT_ROTATE_TO_HOME,
-    KFS_STATE_MOVE_TELESCOPE_TO_END_RESTORE,
-    KFS_STATE_WAIT_TELESCOPE_TO_END_RESTORE,
     KFS_STATE_DONE
 } KfsState_e;
 
@@ -97,6 +95,14 @@ static uint8_t KfsTaskIsPickRunning(KfsFlowState_e flow_state)
                : 0U;
 }
 
+static uint8_t KfsTaskCanStartByFlow(KfsFlowState_e flow_state)
+{
+    return ((flow_state == KFS_FLOW_STATE_IDLE) ||
+            (flow_state == KFS_FLOW_STATE_PICK_FIRST_DONE))
+               ? 1U
+               : 0U;
+}
+
 static uint8_t KfsTaskIsSecondPickRunning(KfsFlowState_e flow_state)
 {
     return (flow_state == KFS_FLOW_STATE_PICK_SECOND_RUNNING) ? 1U : 0U;
@@ -104,12 +110,14 @@ static uint8_t KfsTaskIsSecondPickRunning(KfsFlowState_e flow_state)
 
 static void KfsTaskEnforceIsolation(void)
 {
-    if (KfsTaskIsPickRunning(KfsFlowGetState()) != 0U)
+    KfsFlowState_e flow_state = KfsFlowGetState();
+
+    if (KfsTaskIsPickRunning(flow_state) != 0U)
     {
         return;
     }
 
-    if (KfsFlowGetState() != KFS_FLOW_STATE_IDLE)
+    if (KfsTaskCanStartByFlow(flow_state) == 0U)
     {
         KfsCommonDrainSemaphore(s_kfsPickStartSemaphore);
     }
@@ -128,7 +136,7 @@ static void KfsTaskStartSecondJob(void)
     s_kfsIdleEntryTick = 0U;
     KfsFlowSetState(KFS_FLOW_STATE_PICK_SECOND_RUNNING);
     KfsCommonDrainSemaphore(s_kfsVacuumPermitSemaphore);
-    KfsTaskSetState(KFS_STATE_WAIT_VACUUM_ATTACHED);
+    KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_END);
     LOGINFO("[kfs] pick second task started");
 }
 
@@ -140,7 +148,7 @@ static uint8_t KfsTaskCanTriggerStart(void)
         return 0U;
     }
 
-    if (KfsFlowGetState() != KFS_FLOW_STATE_IDLE)
+    if (KfsTaskCanStartByFlow(KfsFlowGetState()) == 0U)
     {
         return 0U;
     }
@@ -349,6 +357,7 @@ void KfsTask(void)
         }
         else if (flow_state == KFS_FLOW_STATE_PICK_FIRST_DONE)
         {
+#if KFS_TEST
             if (s_kfsIdleEntryTick == 0U)
             {
                 s_kfsIdleEntryTick = xTaskGetTickCount();
@@ -363,6 +372,16 @@ void KfsTask(void)
             {
                 return;
             }
+#else
+            if (KfsCommonHasPermit(s_kfsPickStartSemaphore) != 0U)
+            {
+                KfsTaskStartSecondJob();
+            }
+            else
+            {
+                return;
+            }
+#endif
         }
         else
         {
@@ -440,7 +459,8 @@ void KfsTask(void)
     case KFS_STATE_MOVE_ROTATE_TO_PLACE:
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
                                   KFS_ROTATE_END_POS_B_RAD,
-                                  KFS_ROTATE_CMD_VEL_RADPS);
+                                  KFS_ROTATE_CMD_VEL_RADPS,
+                                  KFS_IMU_END_TARGET_PITCH_DEG);
         KfsTaskSetState(KFS_STATE_WAIT_ROTATE_TO_PLACE);
         break;
 
@@ -453,7 +473,8 @@ void KfsTask(void)
 
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
                                   KFS_ROTATE_END_POS_B_RAD,
-                                  KFS_ROTATE_CMD_VEL_RADPS);
+                                  KFS_ROTATE_CMD_VEL_RADPS,
+                                  KFS_IMU_END_TARGET_PITCH_DEG);
         break;
 
     case KFS_STATE_RELEASE_KFS:
@@ -484,34 +505,22 @@ void KfsTask(void)
     case KFS_STATE_MOVE_ROTATE_TO_HOME:
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
                                   KFS_ROTATE_INIT_POS_B_RAD,
-                                  KFS_ROTATE_CMD_VEL_RADPS);
+                                  KFS_ROTATE_CMD_VEL_RADPS,
+                                  KFS_IMU_INIT_TARGET_PITCH_DEG);
         KfsTaskSetState(KFS_STATE_WAIT_ROTATE_TO_HOME);
         break;
 
     case KFS_STATE_WAIT_ROTATE_TO_HOME:
         if (DualDMMotorCtrlIsTargetReached(KFS_ROTATE_ARRIVE_OFFSET_RAD) != 0U)
         {
-            KfsTaskSetState(KFS_STATE_MOVE_TELESCOPE_TO_END_RESTORE);
+            KfsTaskSetState(KFS_STATE_DONE);
             break;
         }
 
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
                                   KFS_ROTATE_INIT_POS_B_RAD,
-                                  KFS_ROTATE_CMD_VEL_RADPS);
-        break;
-
-    case KFS_STATE_MOVE_TELESCOPE_TO_END_RESTORE:
-        VacuumPumpOn();
-        MechanismMotorSetTelescopePositionRad(MECHANISM_TELESCOPE_MAX_POS_RAD);
-        KfsTaskSetState(KFS_STATE_WAIT_TELESCOPE_TO_END_RESTORE);
-        break;
-
-    case KFS_STATE_WAIT_TELESCOPE_TO_END_RESTORE:
-        if (KfsCommonIsTelescopeAtTarget(MECHANISM_TELESCOPE_MAX_POS_RAD,
-                                         KFS_TELESCOPE_ARRIVE_OFFSET_RAD) != 0U)
-        {
-            KfsTaskSetState(KFS_STATE_DONE);
-        }
+                                  KFS_ROTATE_CMD_VEL_RADPS,
+                                  KFS_IMU_INIT_TARGET_PITCH_DEG);
         break;
 
     case KFS_STATE_DONE:

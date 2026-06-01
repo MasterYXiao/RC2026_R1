@@ -106,12 +106,10 @@ static void KfsUartCmdResetParser(void)
 
 static void KfsUartCmdCheckWindow(void)
 {
-    static const uint8_t kPickFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] =
-        KFS_UART_CMD_PICK_FIRST_STR;
+    static const uint8_t kPickStartKfsCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_PICK_START_STR;
     static const uint8_t kVacuumPermitCmd[KFS_UART_CMD_FRAME_LEN] =
         KFS_UART_CMD_VACUUM_PERMIT_STR;
-    static const uint8_t kPlaceFirstKfsCmd[KFS_UART_CMD_FRAME_LEN] =
-        KFS_UART_CMD_PLACE_FIRST_STR;
     static const uint8_t kPlaceSecondKfsCmd[KFS_UART_CMD_FRAME_LEN] =
         KFS_UART_CMD_PLACE_SECOND_STR;
     static const uint8_t kPlaceReleaseKfsCmd[KFS_UART_CMD_FRAME_LEN] =
@@ -122,15 +120,15 @@ static void KfsUartCmdCheckWindow(void)
         return;
     }
 
-    if (memcmp(s_kfsUartCmdWindow, kPickFirstKfsCmd, KFS_UART_CMD_FRAME_LEN) == 0)
+    if (memcmp(s_kfsUartCmdWindow, kPickStartKfsCmd, KFS_UART_CMD_FRAME_LEN) == 0)
     {
         if (KfsTaskTriggerStart() != 0U)
         {
-            LOGINFO("[kfs_uart] pick first signal accepted");
+            LOGINFO("[kfs_uart] pick start signal accepted");
         }
         else
         {
-            LOGWARNING("[kfs_uart] pick first signal ignored");
+            LOGWARNING("[kfs_uart] pick start signal ignored");
         }
         KfsUartCmdResetParser();
         return;
@@ -145,20 +143,6 @@ static void KfsUartCmdCheckWindow(void)
         else
         {
             LOGWARNING("[kfs_uart] vacuum permit signal ignored");
-        }
-        KfsUartCmdResetParser();
-        return;
-    }
-
-    if (memcmp(s_kfsUartCmdWindow, kPlaceFirstKfsCmd, KFS_UART_CMD_FRAME_LEN) == 0)
-    {
-        if (KfsPlaceTaskTriggerFirstStart() != 0U)
-        {
-            LOGINFO("[kfs_uart] place first signal accepted");
-        }
-        else
-        {
-            LOGWARNING("[kfs_uart] place first signal ignored");
         }
         KfsUartCmdResetParser();
         return;

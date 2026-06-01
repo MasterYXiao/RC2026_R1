@@ -44,7 +44,10 @@ void DualDMMotorCtrlTick(void);
 void DualDMMotorCtrlPublishTick(void);
 
 void DualDMMotorCtrlSetSinglePos(uint8_t motor_index, float pos_rad, float vel_radps);
-void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad, float motor_b_pos_rad, float vel_radps);
+void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad,
+                               float motor_b_pos_rad,
+                               float vel_radps,
+                               float target_pitch_deg);
 
 uint8_t DualDMMotorCtrlAllOnline(void);
 

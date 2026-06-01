@@ -20,9 +20,9 @@ extern "C" {
 #endif
 
 /* KFS_TEST=1 时使用延时自动推进 */
-#define KFS_TEST 0U
+#define KFS_TEST 1U
 /* KFS_CTL=1 时通过 USART1 命令释放信号量推进 */
-#define KFS_CTL 1U
+#define KFS_CTL 0U
 
 #if ((KFS_TEST + KFS_CTL) != 1U)
 #error "KFS_TEST and KFS_CTL must be mutually exclusive, and exactly one mode must be enabled."
@@ -51,13 +51,41 @@ extern "C" {
 #define MECHANISM_GANTRY_SYNC_VEL_KP          0.02f
 #define MECHANISM_GANTRY_SYNC_MAX_CORR_RAD    0.2f
 
+//2006 电机参数
+//伸缩机构位置环最大输出角速度
+#define MECHANISM_DJI_ANGLE_MAX_OUT_RADPS         (15.0f)
+//2006 电机速度环最大输出电流
+#define MECHANISM_DJI_SPEED_MAX_OUT_MA            (9000.0f)
+//2006 电机速度环积分限幅
+#define MECHANISM_DJI_SPEED_INTEGRAL_LIMIT_MA     (5000.0f)
+//龙门速度规划控制周期
+#define MECHANISM_GANTRY_CTRL_PERIOD_S            (0.005f)
+//龙门最大运行速度
+#define MECHANISM_GANTRY_CMD_MAX_VEL_RADPS        (10.0f)
+//龙门最大加速度
+#define MECHANISM_GANTRY_CMD_MAX_ACC_UP_RADPS2    (8.0f)
+//龙门最大减速度
+#define MECHANISM_GANTRY_CMD_MAX_DEC_DOWN_RADPS2  (8.0f)
+//龙门判停位置误差
+#define MECHANISM_GANTRY_CMD_STOP_POS_RAD         (0.005f)
+//龙门同步修正融合步长
+#define MECHANISM_GANTRY_SYNC_BLEND_STEP          (0.01f)
+
+
+
 /* 双 DM 旋转机构 */
+
 #define KFS_ROTATE_CMD_VEL_RADPS              0.5f
 #define KFS_ROTATE_INIT_POS_A_RAD             (-1.44f)
 #define KFS_ROTATE_END_POS_A_RAD              (-4.55f)
 #define KFS_ROTATE_INIT_POS_B_RAD             (-1.72f)
 #define KFS_ROTATE_END_POS_B_RAD              1.37f
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD          0.01f
+//BMI088 IMU 角度补偿（正值表示目标俯仰角大于水平面）
+#define IMU_OFFSET                            0U
+#define KFS_IMU_INIT_TARGET_PITCH_DEG         0.0f
+#define KFS_IMU_END_TARGET_PITCH_DEG          0.0f
+#define KFS_IMU_PITCH_TO_MOTOR_RAD_PER_DEG    (0.0174532925f)
 
 /* 延时 */
 //伸缩机构到中间位之后”的等待时间
@@ -79,13 +107,10 @@ extern "C" {
 #define KFS_UART_CMD_DMA_CHUNK_SIZE           32U
 #define KFS_UART_CMD_RX_RING_SIZE             64U
 
-#define KFS_UART_CMD_PICK_FIRST_STR           "RCC001R1"
+#define KFS_UART_CMD_PICK_START_STR           "RCC001R1"
 #define KFS_UART_CMD_VACUUM_PERMIT_STR        "RCC002R1"
-#define KFS_UART_CMD_PLACE_FIRST_STR          "RCC011R1"
-#define KFS_UART_CMD_PLACE_SECOND_STR         "RCC012R1"
-#define KFS_UART_CMD_PLACE_RELEASE_STR        "RCC013R1"
-
-
+#define KFS_UART_CMD_PLACE_SECOND_STR         "RCC011R1"
+#define KFS_UART_CMD_PLACE_RELEASE_STR        "RCC012R1"
 
 #ifdef __cplusplus
 }
