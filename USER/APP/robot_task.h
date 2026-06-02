@@ -393,7 +393,7 @@ __attribute__((noreturn)) void StartSaberImuTopicTask(void* argument)
 {
     (void)argument;
     LOGBOOTINFO("[freeRTOS] Saber IMU Topic Task Start");
-    SaberPublishTask(NULL);
+    //SaberPublishTask(NULL);
     for (;;)
     {
         osDelay(1000);
@@ -450,7 +450,6 @@ void OSTaskInit(void)
                                             .stack_size = 512 * 4
                                         });
 
-#if !defined(RSCF_C_PROJECT)
     saberImuTopicTaskHandle = osThreadNew(StartSaberImuTopicTask, NULL, &(osThreadAttr_t){
                                               .name = "saberimutopic",
                                               .priority = osPriorityNormal,
@@ -460,7 +459,6 @@ void OSTaskInit(void)
     {
         LOGERROR("[freeRTOS] SaberImuTopicTask create failed");
     }
-#endif
 
 #if !defined(RSCF_C_PROJECT)
     chassisOdomTaskHandle = osThreadNew(StartChassisOdomTask, NULL, &(osThreadAttr_t){

@@ -95,6 +95,9 @@ void RobotInit(void)
     g_robot_init_stage = 8U;
     LOGINFO("Dual DM Motor Init Completed");
 
+    //SaberInit();
+    LOGINFO("BMI088 Init Completed");
+
     KfsFlowInit();
     g_robot_init_stage = 9U;
     LOGINFO("KFS Flow Init Completed");

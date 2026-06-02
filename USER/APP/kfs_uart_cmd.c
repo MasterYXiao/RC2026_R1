@@ -16,6 +16,8 @@
 
 #include "kfs_cfg.h"
 
+float s_kfsManualOffsetCmdRad = 0.0f;
+
 #if KFS_CTL
 
 #include <string.h>
@@ -114,6 +116,10 @@ static void KfsUartCmdCheckWindow(void)
         KFS_UART_CMD_PLACE_SECOND_STR;
     static const uint8_t kPlaceReleaseKfsCmd[KFS_UART_CMD_FRAME_LEN] =
         KFS_UART_CMD_PLACE_RELEASE_STR;
+    static const uint8_t kManualOffsetPlusCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_MANUAL_OFFSET_PLUS_STR;
+    static const uint8_t kManualOffsetMinusCmd[KFS_UART_CMD_FRAME_LEN] =
+        KFS_UART_CMD_MANUAL_OFFSET_MINUS_STR;
 
     if (s_kfsUartCmdWindowLen < KFS_UART_CMD_FRAME_LEN)
     {
@@ -173,6 +179,22 @@ static void KfsUartCmdCheckWindow(void)
             LOGWARNING("[kfs_uart] place release signal ignored");
         }
         KfsUartCmdResetParser();
+        return;
+    }
+
+    if (memcmp(s_kfsUartCmdWindow, kManualOffsetPlusCmd, KFS_UART_CMD_FRAME_LEN) == 0)
+    {
+        s_kfsManualOffsetCmdRad += KFS_MANUAL_OFFSET_STEP_RAD;
+        LOGINFO("[kfs_uart] manual offset plus accepted");
+        KfsUartCmdResetParser();
+        return;
+    }
+
+    if (memcmp(s_kfsUartCmdWindow, kManualOffsetMinusCmd, KFS_UART_CMD_FRAME_LEN) == 0)
+    {
+        s_kfsManualOffsetCmdRad -= KFS_MANUAL_OFFSET_STEP_RAD;
+        LOGINFO("[kfs_uart] manual offset minus accepted");
+        KfsUartCmdResetParser();
     }
 }
 
@@ -209,6 +231,7 @@ void KfsUartCmdInit(void)
     s_kfsUartCmdRxHead = 0U;
     s_kfsUartCmdRxTail = 0U;
     s_kfsUartCmdOverflow = 0U;
+    s_kfsManualOffsetCmdRad = 0.0f;
     KfsUartCmdResetParser();
 
     config.recv_buff_size = KFS_UART_CMD_DMA_CHUNK_SIZE;

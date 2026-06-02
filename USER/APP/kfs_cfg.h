@@ -20,9 +20,9 @@ extern "C" {
 #endif
 
 /* KFS_TEST=1 时使用延时自动推进 */
-#define KFS_TEST 1U
+#define KFS_TEST 0U
 /* KFS_CTL=1 时通过 USART1 命令释放信号量推进 */
-#define KFS_CTL 0U
+#define KFS_CTL 1U
 
 #if ((KFS_TEST + KFS_CTL) != 1U)
 #error "KFS_TEST and KFS_CTL must be mutually exclusive, and exactly one mode must be enabled."
@@ -83,9 +83,12 @@ extern "C" {
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD          0.01f
 //BMI088 IMU 角度补偿（正值表示目标俯仰角大于水平面）
 #define IMU_OFFSET                            0U
-#define KFS_IMU_INIT_TARGET_PITCH_DEG         0.0f
-#define KFS_IMU_END_TARGET_PITCH_DEG          0.0f
-#define KFS_IMU_PITCH_TO_MOTOR_RAD_PER_DEG    (0.0174532925f)
+#define KFS_IMU_INIT_TARGET_ROLL_DEG          0.0f
+#define KFS_IMU_END_TARGET_ROLL_DEG           0.0f
+#define KFS_IMU_ROLL_TO_MOTOR_RAD_PER_DEG     (0.0174532925f)
+//手动角度补偿
+#define MANUAL_OFFSET                         1U
+#define KFS_MANUAL_OFFSET_STEP_RAD            (0.01)
 
 /* 延时 */
 //伸缩机构到中间位之后”的等待时间
@@ -109,8 +112,12 @@ extern "C" {
 
 #define KFS_UART_CMD_PICK_START_STR           "RCC001R1"
 #define KFS_UART_CMD_VACUUM_PERMIT_STR        "RCC002R1"
+
 #define KFS_UART_CMD_PLACE_SECOND_STR         "RCC011R1"
 #define KFS_UART_CMD_PLACE_RELEASE_STR        "RCC012R1"
+
+#define KFS_UART_CMD_MANUAL_OFFSET_PLUS_STR   "RCC013R1"
+#define KFS_UART_CMD_MANUAL_OFFSET_MINUS_STR  "RCC023R1"
 
 #ifdef __cplusplus
 }

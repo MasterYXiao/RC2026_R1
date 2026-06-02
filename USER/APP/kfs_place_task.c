@@ -393,7 +393,7 @@ void KfsPlaceTask(void)
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
                                   KFS_ROTATE_INIT_POS_B_RAD,
                                   KFS_ROTATE_CMD_VEL_RADPS,
-                                  KFS_IMU_INIT_TARGET_PITCH_DEG);
+                                  KFS_IMU_INIT_TARGET_ROLL_DEG);
         KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_ROTATE_TO_INIT);
         break;
 
@@ -407,7 +407,7 @@ void KfsPlaceTask(void)
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_INIT_POS_A_RAD,
                                   KFS_ROTATE_INIT_POS_B_RAD,
                                   KFS_ROTATE_CMD_VEL_RADPS,
-                                  KFS_IMU_INIT_TARGET_PITCH_DEG);
+                                  KFS_IMU_INIT_TARGET_ROLL_DEG);
         break;
 
     case KFS_PLACE_STATE_WAIT_RELEASE:
@@ -462,7 +462,7 @@ void KfsPlaceTask(void)
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
                                   KFS_ROTATE_END_POS_B_RAD,
                                   KFS_ROTATE_CMD_VEL_RADPS,
-                                  KFS_IMU_END_TARGET_PITCH_DEG);
+                                  KFS_IMU_END_TARGET_ROLL_DEG);
         KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_ROTATE_TO_END);
         break;
 
@@ -476,7 +476,7 @@ void KfsPlaceTask(void)
         DualDMMotorCtrlSetDualPos(KFS_ROTATE_END_POS_A_RAD,
                                   KFS_ROTATE_END_POS_B_RAD,
                                   KFS_ROTATE_CMD_VEL_RADPS,
-                                  KFS_IMU_END_TARGET_PITCH_DEG);
+                                  KFS_IMU_END_TARGET_ROLL_DEG);
         break;
 
     case KFS_PLACE_STATE_DONE:

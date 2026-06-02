@@ -23,6 +23,7 @@
 #include "daemon.h"
 #include "dm_motor.h"
 #include "kfs_cfg.h"
+#include "kfs_uart_cmd.h"
 #include "robot_interface.h"
 
 #define DUAL_DM_MOTOR_CAN_BUS                (&hcan2)
@@ -34,6 +35,12 @@ static float s_targetPosRad[DUAL_DM_MOTOR_COUNT] = {0.0f};
 static uint32_t s_enableRetryMs[DUAL_DM_MOTOR_COUNT] = {0U};
 static uint8_t s_dualDmMotorInited = 0U;
 static float s_imuPitchOffsetRad = 0.0f;
+static float s_manualOffsetRad = 0.0f;
+static float s_lastBaseMotorAPosRad = 0.0f;
+static float s_lastBaseMotorBPosRad = 0.0f;
+static float s_lastVelRadps = DUAL_DM_MOTOR_DEFAULT_VEL_RADPS;
+static float s_lastTargetRollDeg = 0.0f;
+static uint8_t s_dualTargetCached = 0U;
 
 static float DualDMMotorCtrlAbs(float value)
 {
@@ -116,7 +123,7 @@ static uint8_t DualDMMotorCtrlIsSingleTargetReached(uint8_t motor_index, float p
     return (DualDMMotorCtrlAbs(motor->measure.position - s_targetPosRad[motor_index]) <= pos_tol_rad) ? 1U : 0U;
 }
 
-static void DualDMMotorCtrlUpdateImuOffset(float target_pitch_deg)
+static void DualDMMotorCtrlUpdateImuOffset(float target_roll_deg)
 {
 #if IMU_OFFSET
     BMI088Frame_t latest_frame = {0};
@@ -127,12 +134,54 @@ static void DualDMMotorCtrlUpdateImuOffset(float target_pitch_deg)
     }
 
     s_imuPitchOffsetRad =
-        (target_pitch_deg - latest_frame.euler_data.pitch) *
-        KFS_IMU_PITCH_TO_MOTOR_RAD_PER_DEG;
+        (target_roll_deg - latest_frame.euler_data.roll) *
+        KFS_IMU_ROLL_TO_MOTOR_RAD_PER_DEG;
 #else
-    (void)target_pitch_deg;
+    (void)target_roll_deg;
     s_imuPitchOffsetRad = 0.0f;
 #endif
+}
+
+static void DualDMMotorCtrlSetDualPosInternal(float motor_a_pos_rad,
+                                              float motor_b_pos_rad,
+                                              float vel_radps,
+                                              float target_roll_deg,
+                                              float manual_offset_rad,
+                                              uint8_t update_cache)
+{
+    if (s_dualDmMotorInited == 0U)
+    {
+        return;
+    }
+
+    if (update_cache != 0U)
+    {
+        s_lastBaseMotorAPosRad = motor_a_pos_rad;
+        s_lastBaseMotorBPosRad = motor_b_pos_rad;
+        s_lastVelRadps = vel_radps;
+        s_lastTargetRollDeg = target_roll_deg;
+        s_dualTargetCached = 1U;
+        s_manualOffsetRad = 0.0f;
+    }
+
+
+#if IMU_OFFSET
+    DualDMMotorCtrlUpdateImuOffset(target_roll_deg);
+    motor_a_pos_rad += s_imuPitchOffsetRad;
+    motor_b_pos_rad -= s_imuPitchOffsetRad;
+#endif
+
+#if MANUAL_OFFSET
+    s_manualOffsetRad = manual_offset_rad;
+    motor_a_pos_rad += manual_offset_rad;
+    motor_b_pos_rad -= manual_offset_rad;
+#else
+    (void)manual_offset_rad;
+    s_manualOffsetRad = 0.0f;
+#endif
+
+    DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_A, motor_a_pos_rad, vel_radps);
+    DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_B, motor_b_pos_rad, vel_radps);
 }
 
 void DualDMMotorCtrlSetSinglePos(uint8_t motor_index, float pos_rad, float vel_radps)
@@ -166,6 +215,12 @@ void DualDMMotorCtrlInit(void)
 
     memset(s_enableRetryMs, 0, sizeof(s_enableRetryMs));
     s_imuPitchOffsetRad = 0.0f;
+    s_manualOffsetRad = 0.0f;
+    s_lastBaseMotorAPosRad = 0.0f;
+    s_lastBaseMotorBPosRad = 0.0f;
+    s_lastVelRadps = DUAL_DM_MOTOR_DEFAULT_VEL_RADPS;
+    s_lastTargetRollDeg = 0.0f;
+    s_dualTargetCached = 0U;
 
     for (i = 0U; i < DUAL_DM_MOTOR_COUNT; ++i)
     {
@@ -248,22 +303,35 @@ void DualDMMotorCtrlPublishTick(void)
 void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad,
                                float motor_b_pos_rad,
                                float vel_radps,
-                               float target_pitch_deg)
+                               float target_roll_deg)
 {
-    if (s_dualDmMotorInited == 0U)
-    {
-        return;
-    }
-
-    DualDMMotorCtrlUpdateImuOffset(target_pitch_deg);
-
-#if IMU_OFFSET
-    motor_a_pos_rad += s_imuPitchOffsetRad;
-    motor_b_pos_rad -= s_imuPitchOffsetRad;
+#if MANUAL_OFFSET
+    s_kfsManualOffsetCmdRad = 0.0f;
 #endif
 
-    DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_A, motor_a_pos_rad, vel_radps);
-    DualDMMotorCtrlSetSingle(DUAL_DM_MOTOR_INDEX_B, motor_b_pos_rad, vel_radps);
+    DualDMMotorCtrlSetDualPosInternal(motor_a_pos_rad,
+                                      motor_b_pos_rad,
+                                      vel_radps,
+                                      target_roll_deg,
+                                      0.0f,
+                                      1U);
+}
+
+uint8_t DualDMMotorCtrlApplyManualOffset(float manual_offset_rad)
+{
+    if ((s_dualDmMotorInited == 0U) || (s_dualTargetCached == 0U))
+    {
+        return 0U;
+    }
+
+    DualDMMotorCtrlSetDualPosInternal(s_lastBaseMotorAPosRad,
+                                      s_lastBaseMotorBPosRad,
+                                      s_lastVelRadps,
+                                      s_lastTargetRollDeg,
+                                      manual_offset_rad,
+                                      0U);
+
+    return 1U;
 }
 
 uint8_t DualDMMotorCtrlAllOnline(void)

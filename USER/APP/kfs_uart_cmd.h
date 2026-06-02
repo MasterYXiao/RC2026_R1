@@ -20,6 +20,8 @@
 extern "C" {
 #endif
 
+extern float s_kfsManualOffsetCmdRad;
+
 void KfsUartCmdInit(void);
 
 void KfsUartCmdProcess(void);
