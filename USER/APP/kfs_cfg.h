@@ -20,9 +20,9 @@ extern "C" {
 #endif
 
 /* KFS_TEST=1 时使用延时自动推进 */
-#define KFS_TEST 0U
+#define KFS_TEST 1U
 /* KFS_CTL=1 时通过 USART1 命令释放信号量推进 */
-#define KFS_CTL 1U
+#define KFS_CTL 0U
 
 #if ((KFS_TEST + KFS_CTL) != 1U)
 #error "KFS_TEST and KFS_CTL must be mutually exclusive, and exactly one mode must be enabled."
@@ -36,8 +36,8 @@ extern "C" {
 //伸缩机构参数
 #define MECHANISM_TELESCOPE_MIN_POS_RAD       0.0f
 #define MECHANISM_TELESCOPE_MAX_POS_RAD       13.89f
-#define KFS_PLACE_TELESCOPE_MID_POS_RAD       3.0f
-#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD       0.5f
+#define KFS_PLACE_TELESCOPE_MID_POS_RAD       2.65f
+#define KFS_TELESCOPE_ARRIVE_OFFSET_RAD       0.2f
 
 //龙门机构参数
 #define MECHANISM_GANTRY_POS_MIN_RAD          0.0f
@@ -53,7 +53,7 @@ extern "C" {
 
 //2006 电机参数
 //伸缩机构位置环最大输出角速度
-#define MECHANISM_DJI_ANGLE_MAX_OUT_RADPS         (15.0f)
+#define MECHANISM_DJI_ANGLE_MAX_OUT_RADPS         (40.0f)
 //2006 电机速度环最大输出电流
 #define MECHANISM_DJI_SPEED_MAX_OUT_MA            (9000.0f)
 //2006 电机速度环积分限幅
@@ -61,11 +61,11 @@ extern "C" {
 //龙门速度规划控制周期
 #define MECHANISM_GANTRY_CTRL_PERIOD_S            (0.005f)
 //龙门最大运行速度
-#define MECHANISM_GANTRY_CMD_MAX_VEL_RADPS        (10.0f)
+#define MECHANISM_GANTRY_CMD_MAX_VEL_RADPS        (40.0f)
 //龙门最大加速度
-#define MECHANISM_GANTRY_CMD_MAX_ACC_UP_RADPS2    (8.0f)
+#define MECHANISM_GANTRY_CMD_MAX_ACC_UP_RADPS2    (25.0f)
 //龙门最大减速度
-#define MECHANISM_GANTRY_CMD_MAX_DEC_DOWN_RADPS2  (8.0f)
+#define MECHANISM_GANTRY_CMD_MAX_DEC_DOWN_RADPS2  (25.0f)
 //龙门判停位置误差
 #define MECHANISM_GANTRY_CMD_STOP_POS_RAD         (0.005f)
 //龙门同步修正融合步长
@@ -75,11 +75,16 @@ extern "C" {
 
 /* 双 DM 旋转机构 */
 
-#define KFS_ROTATE_CMD_VEL_RADPS              0.5f
-#define KFS_ROTATE_INIT_POS_A_RAD             (-1.44f)
+#define KFS_ROTATE_CMD_VEL_RADPS              1.0f
+
+#define KFS_ROTATE_INIT_POS_A_RAD             (-1.498f)
 #define KFS_ROTATE_END_POS_A_RAD              (-4.55f)
-#define KFS_ROTATE_INIT_POS_B_RAD             (-1.72f)
+#define KFS_ROTATE_MID_POS_A_RAD              (-3.056f)
+
+#define KFS_ROTATE_INIT_POS_B_RAD             (-1.697f)
 #define KFS_ROTATE_END_POS_B_RAD              1.37f
+#define KFS_ROTATE_MID_POS_B_RAD              (-0.137f)
+
 #define KFS_ROTATE_ARRIVE_OFFSET_RAD          0.01f
 //BMI088 IMU 角度补偿（正值表示目标俯仰角大于水平面）
 #define IMU_OFFSET                            0U
@@ -93,15 +98,16 @@ extern "C" {
 /* 延时 */
 //伸缩机构到中间位之后”的等待时间
 #define KFS_PLACE_MID_ROTATE_DELAY_MS         2000U
-//“第一抓完成后，到第二抓开始前”的等待时间
-#define KFS_PICK_SECOND_DELAY_MS              1000U
 //“关闭真空释放 KFS 之后”的稳定等待时间
-#define KFS_RELEASE_STABLE_DELAY_MS           1000U
+#define KFS_RELEASE_STABLE_DELAY_MS           2000U
 
 /* 测试模式延时推进 */
 #define KFS_TEST_PICK_FIRST_START_DELAY_MS    2000U
 #define KFS_TEST_VACUUM_PERMIT_DELAY_MS       2000U
-#define KFS_TEST_PLACE_FIRST_START_DELAY_MS   4000U
+//“第一抓完成后，到第二抓开始前”的等待时间
+#define KFS_PICK_SECOND_DELAY_MS              1000U
+
+#define KFS_TEST_PLACE_FIRST_START_DELAY_MS   2000U
 #define KFS_TEST_PLACE_SECOND_START_DELAY_MS  2000U
 #define KFS_TEST_PLACE_RELEASE_DELAY_MS       2000U
 

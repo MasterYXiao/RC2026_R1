@@ -167,14 +167,14 @@ static void DualDMMotorCtrlSetDualPosInternal(float motor_a_pos_rad,
 
 #if IMU_OFFSET
     DualDMMotorCtrlUpdateImuOffset(target_roll_deg);
-    motor_a_pos_rad += s_imuPitchOffsetRad;
-    motor_b_pos_rad -= s_imuPitchOffsetRad;
+    motor_a_pos_rad -= s_imuPitchOffsetRad;
+    motor_b_pos_rad += s_imuPitchOffsetRad;
 #endif
 
 #if MANUAL_OFFSET
     s_manualOffsetRad = manual_offset_rad;
-    motor_a_pos_rad += manual_offset_rad;
-    motor_b_pos_rad -= manual_offset_rad;
+    motor_a_pos_rad -= manual_offset_rad;
+    motor_b_pos_rad += manual_offset_rad;
 #else
     (void)manual_offset_rad;
     s_manualOffsetRad = 0.0f;
@@ -319,7 +319,7 @@ void DualDMMotorCtrlSetDualPos(float motor_a_pos_rad,
 
 uint8_t DualDMMotorCtrlApplyManualOffset(float manual_offset_rad)
 {
-    if ((s_dualDmMotorInited == 0U) || (s_dualTargetCached == 0U))
+    if (s_dualDmMotorInited == 0U)
     {
         return 0U;
     }

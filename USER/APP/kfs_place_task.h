@@ -24,6 +24,8 @@ void KfsPlaceTaskInit(void);
 
 void KfsPlaceTask(void);
 
+uint8_t KfsPlaceTaskTriggerFirstStart(void);
+
 uint8_t KfsPlaceTaskTriggerSecondStart(void);
 
 uint8_t KfsPlaceTaskTriggerRelease(void);

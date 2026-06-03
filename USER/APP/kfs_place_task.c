@@ -59,6 +59,7 @@ static void KfsPlaceTaskEnforceIsolation(void);
 static void KfsPlaceTaskStartFirstJob(void);
 static void KfsPlaceTaskStartSecondJob(void);
 #if KFS_CTL
+static uint8_t KfsPlaceTaskCanTriggerFirstStart(void);
 static uint8_t KfsPlaceTaskCanTriggerSecondStart(void);
 static uint8_t KfsPlaceTaskCanTriggerRelease(void);
 #endif
@@ -139,7 +140,7 @@ static void KfsPlaceTaskStartFirstJob(void)
     s_kfsPlaceIdleEntryTick = 0U;
     KfsCommonDrainSemaphore(s_kfsPlaceReleaseSemaphore);
     KfsFlowSetState(KFS_FLOW_STATE_PLACE_FIRST_RUNNING);
-    KfsPlaceTaskSetState(KFS_PLACE_STATE_WAIT_RELEASE);
+    KfsPlaceTaskSetState(KFS_PLACE_STATE_MOVE_ROTATE_TO_INIT);
     LOGINFO("[kfs_place] first place task started");
 }
 
@@ -153,6 +154,26 @@ static void KfsPlaceTaskStartSecondJob(void)
 }
 
 #if KFS_CTL
+static uint8_t KfsPlaceTaskCanTriggerFirstStart(void)
+{
+    if (s_kfsPlaceInited == 0U)
+    {
+        return 0U;
+    }
+
+    if (KfsFlowGetState() != KFS_FLOW_STATE_PICK_SECOND_DONE)
+    {
+        return 0U;
+    }
+
+    if (s_kfsPlaceState != KFS_PLACE_STATE_IDLE)
+    {
+        return 0U;
+    }
+
+    return 1U;
+}
+
 static uint8_t KfsPlaceTaskCanTriggerSecondStart(void)
 {
     if ((s_kfsPlaceInited == 0U) || (s_kfsPlaceSecondStartSemaphore == NULL))
@@ -272,6 +293,21 @@ uint8_t KfsPlaceTaskTriggerSecondStart(void)
 #endif
 }
 
+uint8_t KfsPlaceTaskTriggerFirstStart(void)
+{
+#if KFS_CTL
+    if (KfsPlaceTaskCanTriggerFirstStart() == 0U)
+    {
+        return 0U;
+    }
+
+    KfsPlaceTaskStartFirstJob();
+    return 1U;
+#else
+    return 0U;
+#endif
+}
+
 uint8_t KfsPlaceTaskTriggerRelease(void)
 {
 #if KFS_CTL
@@ -307,7 +343,26 @@ void KfsPlaceTask(void)
 
         if (flow_state == KFS_FLOW_STATE_PICK_SECOND_DONE)
         {
-            KfsPlaceTaskStartFirstJob();
+#if KFS_TEST
+            if (s_kfsPlaceIdleEntryTick == 0U)
+            {
+                s_kfsPlaceIdleEntryTick = xTaskGetTickCount();
+                return;
+            }
+
+            if (KfsCommonDelayElapsed(s_kfsPlaceIdleEntryTick,
+                                      KFS_TEST_PLACE_FIRST_START_DELAY_MS) != 0U)
+            {
+                KfsPlaceTaskStartFirstJob();
+            }
+            else
+            {
+                return;
+            }
+#else
+            s_kfsPlaceIdleEntryTick = 0U;
+            return;
+#endif
         }
         else if (flow_state == KFS_FLOW_STATE_PLACE_FIRST_DONE)
         {
