@@ -24,6 +24,7 @@
 #include "main.h"
 #include "mechanism_actuator.h"
 #include "mechanism_motor.h"
+#include "kfs_uart_cmd.h"
 
 typedef enum
 {
@@ -467,6 +468,9 @@ void KfsPlaceTask(void)
 
     case KFS_PLACE_STATE_WAIT_RELEASE:
 #if KFS_CTL
+
+        //手动调节偏移量，直到真空吸附稳定
+        DualDMMotorCtrlApplyManualOffset(s_kfsManualOffsetCmdRad);
         if (xSemaphoreTake(s_kfsPlaceReleaseSemaphore, 0U) == pdTRUE)
         {
             KfsPlaceTaskSetState(KFS_PLACE_STATE_VACUUM_OFF);

@@ -29,6 +29,10 @@
     (MECHANISM_GANTRY_CMD_MAX_ACC_UP_RADPS2 * MECHANISM_GANTRY_CTRL_PERIOD_S)
 #define MECHANISM_GANTRY_CMD_MAX_DVEL_DOWN_RADPS \
     (MECHANISM_GANTRY_CMD_MAX_DEC_DOWN_RADPS2 * MECHANISM_GANTRY_CTRL_PERIOD_S)
+#define MECHANISM_TELESCOPE_CMD_MAX_DVEL_UP_RADPS \
+    (MECHANISM_TELESCOPE_CMD_MAX_ACC_UP_RADPS2 * MECHANISM_GANTRY_CTRL_PERIOD_S)
+#define MECHANISM_TELESCOPE_CMD_MAX_DVEL_DOWN_RADPS \
+    (MECHANISM_TELESCOPE_CMD_MAX_DEC_DOWN_RADPS2 * MECHANISM_GANTRY_CTRL_PERIOD_S)
 #define MECHANISM_STARTUP_READY_DELAY_MS      (500U)
 
 static DJIMotorInstance *s_djiMotor[MECHANISM_DJI_2006_COUNT] = {0};
@@ -36,6 +40,8 @@ static float s_motorRef[MECHANISM_MOTOR_COUNT] = {0.0f};
 static uint8_t s_motorInited = 0U;
 
 static float s_telescopeTargetRad = MECHANISM_TELESCOPE_MIN_POS_RAD;
+static float s_telescopeCmdRad = MECHANISM_TELESCOPE_MIN_POS_RAD;
+static float s_telescopeCmdVelRadps = 0.0f;
 static float s_gantryTargetRad = MECHANISM_GANTRY_POS_MIN_RAD;
 static float s_gantryCmdRad = MECHANISM_GANTRY_POS_MIN_RAD;
 static float s_gantryCmdVelRadps = 0.0f;
@@ -43,6 +49,7 @@ static float s_gantrySyncBlend = 0.0f;
 static float s_gantrySyncErrorRad = 0.0f;
 static uint8_t s_telescopeArmed = 0U;
 static uint8_t s_gantryArmed = 0U;
+static uint8_t s_telescopeNeedReseed = 1U;
 static uint8_t s_gantryNeedReseed = 1U;
 static uint8_t s_mechanismStartupReady = 0U;
 static uint32_t s_mechanismStartupBeginMs = 0U;
@@ -377,6 +384,90 @@ static void MechanismMotorUpdateGantryTargets(void)
     MechanismMotorApplyResolvedRef(MECHANISM_GANTRY_MOTOR_B_INDEX, motor_b_target_rad);
 }
 
+static void MechanismMotorUpdateTelescopeTarget(void)
+{
+    float target_rad = 0.0f;
+    float measured_rad = 0.0f;
+    float max_cmd_vel_radps = 0.0f;
+    float max_cmd_dvel_up_radps = 0.0f;
+    float max_cmd_dvel_down_radps = 0.0f;
+    float vel_step_radps = 0.0f;
+    float remaining_rad = 0.0f;
+    float abs_remaining_rad = 0.0f;
+    float abs_cmd_vel_radps = 0.0f;
+    float brake_dist_rad = 0.0f;
+    float desired_cmd_vel_radps = 0.0f;
+
+    target_rad = MechanismMotorClamp(s_telescopeTargetRad,
+                                     MECHANISM_TELESCOPE_MIN_POS_RAD,
+                                     MECHANISM_TELESCOPE_MAX_POS_RAD);
+    measured_rad = MechanismMotorDjiPosRad(MECHANISM_TELESCOPE_MOTOR_INDEX);
+
+    if (s_telescopeNeedReseed != 0U)
+    {
+        s_telescopeCmdRad = MechanismMotorClamp(measured_rad,
+                                                MECHANISM_TELESCOPE_MIN_POS_RAD,
+                                                MECHANISM_TELESCOPE_MAX_POS_RAD);
+        s_telescopeCmdVelRadps = 0.0f;
+        s_telescopeNeedReseed = 0U;
+    }
+
+    max_cmd_vel_radps = MECHANISM_TELESCOPE_CMD_MAX_VEL_RADPS;
+    max_cmd_dvel_up_radps = MECHANISM_TELESCOPE_CMD_MAX_DVEL_UP_RADPS;
+    max_cmd_dvel_down_radps = MECHANISM_TELESCOPE_CMD_MAX_DVEL_DOWN_RADPS;
+    remaining_rad = target_rad - s_telescopeCmdRad;
+    abs_remaining_rad = MechanismMotorAbs(remaining_rad);
+    abs_cmd_vel_radps = MechanismMotorAbs(s_telescopeCmdVelRadps);
+    brake_dist_rad = (MECHANISM_TELESCOPE_CMD_MAX_DEC_DOWN_RADPS2 > 0.0f) ?
+                     ((abs_cmd_vel_radps * abs_cmd_vel_radps) / (2.0f * MECHANISM_TELESCOPE_CMD_MAX_DEC_DOWN_RADPS2)) :
+                     0.0f;
+
+    if ((abs_remaining_rad <= MECHANISM_TELESCOPE_CMD_STOP_POS_RAD) &&
+        (abs_cmd_vel_radps <= max_cmd_dvel_down_radps))
+    {
+        s_telescopeCmdRad = target_rad;
+        s_telescopeCmdVelRadps = 0.0f;
+    }
+    else
+    {
+        if (remaining_rad * s_telescopeCmdVelRadps < 0.0f)
+        {
+            desired_cmd_vel_radps = 0.0f;
+        }
+        else if (abs_remaining_rad <= brake_dist_rad)
+        {
+            desired_cmd_vel_radps = 0.0f;
+        }
+        else if (remaining_rad > 0.0f)
+        {
+            desired_cmd_vel_radps = max_cmd_vel_radps;
+        }
+        else
+        {
+            desired_cmd_vel_radps = -max_cmd_vel_radps;
+        }
+
+        if (MechanismMotorAbs(desired_cmd_vel_radps) > abs_cmd_vel_radps)
+        {
+            vel_step_radps = max_cmd_dvel_up_radps;
+        }
+        else
+        {
+            vel_step_radps = max_cmd_dvel_down_radps;
+        }
+
+        s_telescopeCmdVelRadps = MechanismMotorStepToward(s_telescopeCmdVelRadps,
+                                                          desired_cmd_vel_radps,
+                                                          vel_step_radps);
+        s_telescopeCmdRad = MechanismMotorClamp(s_telescopeCmdRad +
+                                                s_telescopeCmdVelRadps * MECHANISM_GANTRY_CTRL_PERIOD_S,
+                                                MECHANISM_TELESCOPE_MIN_POS_RAD,
+                                                MECHANISM_TELESCOPE_MAX_POS_RAD);
+    }
+
+    MechanismMotorApplyResolvedRef(MECHANISM_TELESCOPE_MOTOR_INDEX, s_telescopeCmdRad);
+}
+
 void MechanismMotorInit(void)
 {
     uint8_t i = 0U;
@@ -389,6 +480,9 @@ void MechanismMotorInit(void)
     s_telescopeTargetRad = MechanismMotorClamp(MECHANISM_TELESCOPE_MIN_POS_RAD,
                                                MECHANISM_TELESCOPE_MIN_POS_RAD,
                                                MECHANISM_TELESCOPE_MAX_POS_RAD);
+    s_telescopeCmdRad = s_telescopeTargetRad;
+    s_telescopeCmdVelRadps = 0.0f;
+    s_telescopeNeedReseed = 1U;
     s_gantryTargetRad = MechanismMotorClamp(MECHANISM_GANTRY_POS_MIN_RAD,
                                             MECHANISM_GANTRY_POS_MIN_RAD,
                                             MECHANISM_GANTRY_POS_MAX_RAD);
@@ -431,11 +525,17 @@ void MechanismMotorSetPositionRef(uint8_t motor_num, float position_rad)
 
 void MechanismMotorSetTelescopePositionRad(float position_rad)
 {
+    if (s_telescopeArmed == 0U)
+    {
+        s_telescopeCmdVelRadps = 0.0f;
+        s_telescopeNeedReseed = 1U;
+    }
+
     s_telescopeTargetRad = MechanismMotorClamp(position_rad,
                                                MECHANISM_TELESCOPE_MIN_POS_RAD,
                                                MECHANISM_TELESCOPE_MAX_POS_RAD);
     s_telescopeArmed = 1U;
-    MechanismMotorApplyResolvedRef(MECHANISM_TELESCOPE_MOTOR_INDEX, s_telescopeTargetRad);
+    MechanismMotorUpdateTelescopeTarget();
 }
 
 void MechanismMotorSetGantryPositionRad(float position_rad)
@@ -482,6 +582,11 @@ void MechanismMotorControlTick(void)
     if (s_motorInited == 0U)
     {
         return;
+    }
+
+    if (s_telescopeArmed != 0U)
+    {
+        MechanismMotorUpdateTelescopeTarget();
     }
 
     if (s_gantryArmed != 0U)
